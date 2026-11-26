@@ -5,9 +5,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
+using StudyPortal.Application.Content;
+using StudyPortal.Application.Routing;
+using StudyPortal.Application.Taxonomy;
+using StudyPortal.Infrastructure.Content;
 using StudyPortal.Infrastructure.Persistence;
 using StudyPortal.Infrastructure.Persistence.Interceptors;
 using StudyPortal.Infrastructure.Persistence.Seeding;
+using StudyPortal.Infrastructure.Routing;
+using StudyPortal.Infrastructure.Taxonomy;
 
 namespace StudyPortal.Infrastructure;
 
@@ -38,6 +44,10 @@ public static class DependencyInjection
                 options.EnableDetailedErrors();
             }
         });
+
+        builder.Services.AddSingleton<ITaxonomyProvider, TaxonomyProvider>();
+        builder.Services.AddScoped<IContentQueries, ContentQueries>();
+        builder.Services.AddScoped<IRedirectQueries, RedirectQueries>();
 
         return builder;
     }

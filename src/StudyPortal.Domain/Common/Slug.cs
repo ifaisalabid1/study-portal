@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -50,8 +51,26 @@ public sealed partial record Slug
         return new Slug(slug);
     }
 
+    /// <summary>
+    /// Accepts only an already-canonical slug ("class-10"), without transforming it.
+    /// Use for untrusted input such as URL segments; returns false instead of throwing.
+    /// </summary>
+    public static bool TryParse(string? value, [NotNullWhen(true)] out Slug? slug)
+    {
+        if (!string.IsNullOrEmpty(value) && value.Length <= MaxLength && CanonicalSlug().IsMatch(value))
+        {
+            slug = new Slug(value);
+            return true;
+        }
+
+        slug = null;
+        return false;
+    }
+
     public override string ToString() => Value;
 
     [GeneratedRegex("[^a-z0-9]+", RegexOptions.CultureInvariant)]
     private static partial Regex NonSlugChars();
+    [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
+    private static partial Regex CanonicalSlug();
 }
