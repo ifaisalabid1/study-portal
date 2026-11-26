@@ -6,8 +6,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddInfrastructure();
 builder.Services.AddApplication();
+builder.Services.AddRazorPages();
 
 var app = builder.Build();
+
+app.MapStaticAssets();
+app.MapRazorPages().WithStaticAssets();
 
 // TEMPORARY (Step 4): shows what each URL resolves to. Replaced by Razor Pages in Step 5.
 app.MapGet("/{**path}", async (string? path, PageResolver resolver, CancellationToken ct) =>

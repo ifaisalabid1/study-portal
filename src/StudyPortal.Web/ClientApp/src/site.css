@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* Razor files live outside ClientApp, so tell Tailwind where to look for class names. */
+@source "../../Pages";
+
+@theme {
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --color-brand-50: oklch(0.97 0.02 250);
+    --color-brand-600: oklch(0.52 0.17 255);
+    --color-brand-700: oklch(0.45 0.16 257);
+}
