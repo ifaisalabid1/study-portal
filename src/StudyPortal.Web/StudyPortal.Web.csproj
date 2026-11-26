@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\StudyPortal.Application\StudyPortal.Application.csproj" />
+    <ProjectReference Include="..\StudyPortal.Infrastructure\StudyPortal.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

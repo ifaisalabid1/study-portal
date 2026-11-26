@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StudyPortal.Application/StudyPortal.Application.csproj" />
+    <Project Path="src/StudyPortal.Domain/StudyPortal.Domain.csproj" />
+    <Project Path="src/StudyPortal.Infrastructure/StudyPortal.Infrastructure.csproj" />
+    <Project Path="src/StudyPortal.Web/StudyPortal.Web.csproj" />
+  </Folder>
+</Solution>
