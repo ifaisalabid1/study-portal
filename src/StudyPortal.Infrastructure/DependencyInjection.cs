@@ -1,0 +1,65 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+using StudyPortal.Infrastructure.Persistence;
+using StudyPortal.Infrastructure.Persistence.Interceptors;
+using StudyPortal.Infrastructure.Persistence.Seeding;
+
+namespace StudyPortal.Infrastructure;
+
+public static class DependencyInjection
+{
+    /// <summary>Registers the database and every other Infrastructure service.</summary>
+    public static IHostApplicationBuilder AddInfrastructure(this IHostApplicationBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        var connectionString = BuildConnectionString(builder);
+
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<AuditableEntityInterceptor>();
+        builder.Services.AddSingleton<SqlitePragmaInterceptor>();
+
+        builder.Services.AddDbContext<AppDbContext>((sp, options) =>
+        {
+            options.UseSqlite(connectionString)
+                .AddInterceptors(
+                    sp.GetRequiredService<SqlitePragmaInterceptor>(),
+                    sp.GetRequiredService<AuditableEntityInterceptor>())
+                .UseSeeding((context, _) => InitialDataSeeder.Seed(context))
+                .UseAsyncSeeding((context, _, ct) => InitialDataSeeder.SeedAsync(context, ct));
+
+            if (builder.Environment.IsDevelopment())
+            {
+                options.EnableDetailedErrors();
+            }
+        });
+
+        return builder;
+    }
+
+    /// <summary>
+    /// Reads ConnectionStrings:Default, resolves a relative path against the content root
+    /// (so `dotnet run` and `dotnet ef` always use the same file), creates the folder,
+    /// and forces foreign keys on.
+    /// </summary>
+    private static string BuildConnectionString(IHostApplicationBuilder builder)
+    {
+        var raw = builder.Configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Connection string 'ConnectionStrings:Default' is missing.");
+
+        var csb = new SqliteConnectionStringBuilder(raw) { ForeignKeys = true };
+
+        if (!Path.IsPathRooted(csb.DataSource))
+        {
+            csb.DataSource = Path.Combine(builder.Environment.ContentRootPath, csb.DataSource);
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(csb.DataSource)!);
+        return csb.ToString();
+    }
+}

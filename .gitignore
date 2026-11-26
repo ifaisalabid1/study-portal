@@ -486,4 +486,10 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
+# StudyPortal: local SQLite database (WAL + shared-memory files too)
+App_Data/
+*.db
+*.db-shm
+*.db-wal
+
 /docs/
