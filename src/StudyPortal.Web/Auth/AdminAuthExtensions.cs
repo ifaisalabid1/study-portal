@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
+using System.Security.Claims;
+
 namespace StudyPortal.Web.Auth;
 
 public static class AuthPolicies
@@ -35,6 +37,10 @@ public static class AdminAuthExtensions
                 cookies.TwoFactorUserIdCookie!.Configure(options => Harden(options, ".sp.2fa", environment));
             });
 
+        // Every 30 minutes Identity re-checks the security stamp and rebuilds the principal from the
+        // database. That drops the session's "amr: mfa" claim, which would lock every admin out.
+        services.Configure<SecurityStampValidatorOptions>(options => options.OnRefreshingPrincipal = KeepMfaClaim);
+
         // TempData (the admin's flash messages) is a cookie too: keep it off the public pages as well.
         services.Configure<CookieTempDataProviderOptions>(options => Harden(options.Cookie, ".sp.flash", environment));
         services.AddAuthorizationBuilder()
@@ -43,6 +49,18 @@ public static class AdminAuthExtensions
                 .RequireClaim(AuthPolicies.MfaClaimType, AuthPolicies.MfaClaimValue));
 
         return services;
+    }
+
+    private static Task KeepMfaClaim(SecurityStampRefreshingPrincipalContext context)
+    {
+        var passedMfa = context.CurrentPrincipal?.HasClaim(AuthPolicies.MfaClaimType, AuthPolicies.MfaClaimValue) == true;
+        if (passedMfa && context.NewPrincipal?.Identity is ClaimsIdentity identity
+            && !identity.HasClaim(AuthPolicies.MfaClaimType, AuthPolicies.MfaClaimValue))
+        {
+            identity.AddClaim(new Claim(AuthPolicies.MfaClaimType, AuthPolicies.MfaClaimValue));
+        }
+
+        return Task.CompletedTask;
     }
 
     private static void Harden(CookieAuthenticationOptions options, string name, IHostEnvironment environment) =>

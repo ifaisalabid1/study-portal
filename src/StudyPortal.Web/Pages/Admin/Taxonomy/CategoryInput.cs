@@ -14,6 +14,10 @@ public sealed class CategoryInput
     [StringLength(Domain.Common.Slug.MaxLength)]
     public string? Slug { get; set; }
 
+    /// <summary>Edit only. Sanitized on save.</summary>
+    [Display(Name = "Intro")]
+    public string? IntroHtml { get; set; }
+
     [Display(Name = "SEO title"), StringLength(Category.SeoTitleMaxLength)]
     public string? SeoTitle { get; set; }
 

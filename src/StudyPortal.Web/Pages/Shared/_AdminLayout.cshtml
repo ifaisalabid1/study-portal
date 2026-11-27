@@ -7,6 +7,7 @@
     <title>@(ViewData["Title"] is string title ? $"{title} | Admin" : "Admin") · StudyPortal</title>
     <link rel="stylesheet" href="~/dist/admin.css">
     <script type="module" src="~/dist/admin.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
 </head>
 <body class="min-h-dvh bg-base-200">
     <div class="navbar bg-base-100 shadow-sm">
@@ -15,6 +16,7 @@
             @if (User.Identity?.IsAuthenticated == true)
             {
                 <a asp-page="/Admin/Taxonomy/Index" class="btn btn-ghost btn-sm">Taxonomy</a>
+                <a asp-page="/Admin/Resources/Index" class="btn btn-ghost btn-sm">Resources</a>
             }
         </div>
         @if (User.Identity?.IsAuthenticated == true)

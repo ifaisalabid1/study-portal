@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
+using StudyPortal.Application.Common;
 using StudyPortal.Application.Content;
 using StudyPortal.Application.Routing;
 using StudyPortal.Application.Taxonomy;
@@ -51,6 +52,10 @@ public static class DependencyInjection
         builder.AddStaffIdentity();
         builder.Services.AddSingleton<ITaxonomyProvider, TaxonomyProvider>();
         builder.Services.AddScoped<ICategoryEditor, CategoryEditor>();
+        builder.Services.AddScoped<RedirectWriter>();
+        builder.Services.AddSingleton<IRichTextSanitizer, RichTextSanitizer>();
+        builder.Services.AddScoped<IResourceEditor, ResourceEditor>();
+        builder.Services.AddScoped<IResourceAdminQueries, ResourceAdminQueries>();
         builder.Services.AddScoped<IContentQueries, ContentQueries>();
         builder.Services.AddScoped<IRedirectQueries, RedirectQueries>();
 

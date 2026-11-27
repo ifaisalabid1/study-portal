@@ -51,6 +51,13 @@ public sealed class Redirect : AuditableEntity
         }
     }
 
+    /// <summary>The content behind <see cref="FromPath"/> was removed on purpose: answer 410.</summary>
+    public void MarkGone()
+    {
+        ToPath = null;
+        Kind = RedirectKind.Gone;
+    }
+
     /// <summary>"Class-10/Science/" → "/class-10/science". Same canonical form the router uses.</summary>
     public static string NormalizePath(string path)
     {

@@ -5,7 +5,12 @@
     var parentPath = Model.Category.Path.Contains('/') ? Model.Category.Path[..Model.Category.Path.LastIndexOf('/')] + "/" : "";
 }
 
-<div class="card mx-auto max-w-xl bg-base-100 shadow">
+@section Scripts {
+    <link rel="stylesheet" href="~/dist/editor.css">
+    <script type="module" src="~/dist/editor.js"></script>
+}
+
+<div class="card mx-auto max-w-3xl bg-base-100 shadow">
     <form method="post" class="card-body gap-4">
         <h1 class="card-title">
             Edit @Model.Category.Name
@@ -31,6 +36,13 @@
             URL: /@parentPath<b>slug</b>. Changing it moves everything below to the new URL; old links redirect.
         </span>
         <span asp-validation-for="Input.Slug" class="text-sm text-error"></span>
+
+        @* Not a <label>: clicks inside the editor would be forwarded to the hidden textarea. *@
+        <div>
+            <div class="mb-1 text-sm font-medium">Intro</div>
+            <textarea asp-for="Input.IntroHtml" data-rich-text data-label="Intro" class="textarea w-full font-mono text-sm" rows="6"></textarea>
+            <span class="text-sm opacity-70">Shown at the top of the page. Unsafe HTML is removed when you save.</span>
+        </div>
 
         <label class="floating-label">
             <span>SEO title</span>

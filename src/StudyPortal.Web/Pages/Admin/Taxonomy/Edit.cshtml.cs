@@ -29,6 +29,7 @@ public sealed class EditModel(ITaxonomyProvider taxonomy, ICategoryEditor editor
         {
             Name = Category.Name,
             Slug = Category.Slug,
+            IntroHtml = await editor.GetIntroHtmlAsync(id, cancellationToken),
             SeoTitle = Category.SeoTitle,
             SeoDescription = Category.SeoDescription,
         };
@@ -55,7 +56,7 @@ public sealed class EditModel(ITaxonomyProvider taxonomy, ICategoryEditor editor
         try
         {
             await editor.UpdateAsync(
-                new CategoryChanges(id, Input.Name, Input.Slug!, Input.SeoTitle, Input.SeoDescription), cancellationToken);
+                new CategoryChanges(id, Input.Name, Input.Slug!, Input.IntroHtml, Input.SeoTitle, Input.SeoDescription), cancellationToken);
         }
         catch (DomainException ex)
         {

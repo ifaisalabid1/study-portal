@@ -1,0 +1,136 @@
+@page "{id:int}"
+@model StudyPortal.Web.Pages.Admin.Resources.EditModel
+@using StudyPortal.Domain.Common
+@{
+    ViewData["Title"] = $"Edit {Model.Resource.Title}";
+    var status = Model.Resource.Status;
+}
+
+@section Scripts {
+    <link rel="stylesheet" href="~/dist/editor.css">
+    <script type="module" src="~/dist/editor.js"></script>
+}
+
+<div class="breadcrumbs text-sm">
+    <ul>
+        <li><a asp-page="Index">Resources</a></li>
+        <li>@Model.Resource.Title</li>
+    </ul>
+</div>
+
+@if (Model.StatusMessage is { } message)
+{
+    <div role="status" class="alert alert-success mt-2">@message</div>
+}
+@if (Model.ErrorMessage is { } error)
+{
+    <div role="alert" class="alert alert-error mt-2">@error</div>
+}
+
+@* Status changes are separate forms: they act on the saved resource, not on unsaved edits below. *@
+<div class="mt-4 flex flex-wrap items-center gap-2 rounded-box bg-base-100 p-4 shadow">
+    <span class="badge @(status switch { ContentStatus.Published => "badge-success", ContentStatus.Archived => "badge-neutral", _ => "" })">@status</span>
+    @if (Model.Resource.PublishedAt is { } publishedAt)
+    {
+        <span class="text-sm opacity-70">First published @publishedAt.ToString("yyyy-MM-dd") UTC</span>
+    }
+    @if (Model.LiveUrl is { } liveUrl)
+    {
+        <a href="@liveUrl" target="_blank" rel="noopener" class="link text-sm">@liveUrl</a>
+    }
+    else if (status == ContentStatus.Published)
+    {
+        <span class="text-sm text-warning">Published, but hidden: its category or a parent is a draft.</span>
+    }
+
+    <div class="ml-auto flex gap-2">
+        @if (status != ContentStatus.Published)
+        {
+            <form method="post" asp-page-handler="Status" asp-route-status="@ContentStatus.Published">
+                <button type="submit" class="btn btn-success btn-sm">Publish</button>
+            </form>
+        }
+        @if (status != ContentStatus.Draft)
+        {
+            <form method="post" asp-page-handler="Status" asp-route-status="@ContentStatus.Draft">
+                <button type="submit" class="btn btn-sm">@(status == ContentStatus.Published ? "Unpublish" : "Restore as draft")</button>
+            </form>
+        }
+        @if (status != ContentStatus.Archived)
+        {
+            <form method="post" asp-page-handler="Status" asp-route-status="@ContentStatus.Archived">
+                <button type="submit" class="btn btn-ghost btn-sm">Archive</button>
+            </form>
+        }
+    </div>
+</div>
+<p class="mt-1 text-xs opacity-60">Publish and archive use the saved version: save your edits first.</p>
+
+<form method="post" class="mt-4 grid gap-4 rounded-box bg-base-100 p-4 shadow">
+    <div class="grid gap-4 sm:grid-cols-2">
+        <label class="floating-label">
+            <span>Category</span>
+            <select asp-for="Input.CategoryId" asp-items="Model.CategoryItems" class="select w-full"></select>
+        </label>
+        <label class="floating-label">
+            <span>Type</span>
+            <select asp-for="Input.ResourceTypeId" asp-items="Model.TypeItems" class="select w-full"></select>
+        </label>
+    </div>
+    <span asp-validation-for="Input.CategoryId" class="text-sm text-error"></span>
+    <span asp-validation-for="Input.ResourceTypeId" class="text-sm text-error"></span>
+
+    <label class="floating-label">
+        <span>Title</span>
+        <input asp-for="Input.Title" class="input w-full" placeholder="Title">
+    </label>
+    <span asp-validation-for="Input.Title" class="text-sm text-error"></span>
+
+    <div class="grid gap-4 sm:grid-cols-3">
+        <label class="floating-label sm:col-span-2">
+            <span>Slug</span>
+            <input asp-for="Input.Slug" class="input w-full" placeholder="Slug">
+        </label>
+        <div class="grid grid-cols-2 gap-4">
+            <label class="floating-label">
+                <span>Year</span>
+                <input asp-for="Input.Year" class="input w-full" placeholder="Year" inputmode="numeric">
+            </label>
+            <label class="floating-label">
+                <span>Language</span>
+                <select asp-for="Input.Language" asp-items="AdminSelectLists.Languages" class="select w-full"></select>
+            </label>
+        </div>
+    </div>
+    <span class="text-sm opacity-70">Changing the category, type or slug moves the page; a public old URL redirects.</span>
+    <span asp-validation-for="Input.Slug" class="text-sm text-error"></span>
+    <span asp-validation-for="Input.Year" class="text-sm text-error"></span>
+
+    @* Not <label>s: clicks inside the editor would be forwarded to the hidden textarea. *@
+    <div>
+        <div class="mb-1 text-sm font-medium">Intro <span class="font-normal opacity-60">(required to publish)</span></div>
+        <textarea asp-for="Input.IntroHtml" data-rich-text data-label="Intro" class="textarea w-full font-mono text-sm" rows="5"></textarea>
+    </div>
+
+    <div>
+        <div class="mb-1 text-sm font-medium">Body <span class="font-normal opacity-60">(or attach files in Step 8)</span></div>
+        <textarea asp-for="Input.BodyHtml" data-rich-text data-label="Body" class="textarea w-full font-mono text-sm" rows="16"></textarea>
+    </div>
+
+    <label class="floating-label">
+        <span>SEO title</span>
+        <input asp-for="Input.SeoTitle" class="input w-full" placeholder="SEO title (optional)">
+    </label>
+    <span asp-validation-for="Input.SeoTitle" class="text-sm text-error"></span>
+
+    <label class="floating-label">
+        <span>SEO description</span>
+        <textarea asp-for="Input.SeoDescription" class="textarea w-full" rows="2" placeholder="SEO description (optional)"></textarea>
+    </label>
+    <span asp-validation-for="Input.SeoDescription" class="text-sm text-error"></span>
+
+    <div class="flex justify-end gap-2">
+        <a asp-page="Index" class="btn btn-ghost">Back to list</a>
+        <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+</form>

@@ -5,7 +5,8 @@ namespace StudyPortal.Application.Taxonomy;
 /// <param name="Slug">Optional: built from <paramref name="Name"/> when blank.</param>
 public sealed record NewCategory(int? ParentId, CategoryKind Kind, string Name, string? Slug);
 
-public sealed record CategoryChanges(int Id, string Name, string Slug, string? SeoTitle, string? SeoDescription);
+public sealed record CategoryChanges(
+    int Id, string Name, string Slug, string? IntroHtml, string? SeoTitle, string? SeoDescription);
 
 public enum MoveDirection
 {
@@ -19,10 +20,13 @@ public enum MoveDirection
 /// </summary>
 public interface ICategoryEditor
 {
+    /// <summary>For the edit form: the taxonomy snapshot leaves the (large) intro HTML out.</summary>
+    Task<string?> GetIntroHtmlAsync(int id, CancellationToken cancellationToken = default);
+
     /// <summary>Creates an unpublished category at the end of its siblings. Returns its id.</summary>
     Task<int> CreateAsync(NewCategory category, CancellationToken cancellationToken = default);
 
-    /// <summary>A slug change moves the whole subtree to the new URL and redirects the old one.</summary>
+    /// <summary>The intro HTML is sanitized. A slug change moves the whole subtree to the new URL and redirects the old one.</summary>
     Task UpdateAsync(CategoryChanges changes, CancellationToken cancellationToken = default);
 
     Task SetPublishedAsync(int id, bool published, CancellationToken cancellationToken = default);

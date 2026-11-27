@@ -52,10 +52,7 @@ public sealed class Resource : AuditableEntity
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(slug);
 
-        if (category.Kind is not (CategoryKind.Subject or CategoryKind.Chapter))
-        {
-            throw new DomainException("Resources can only be added to a subject or a chapter.");
-        }
+        EnsureCanHoldResources(category);
 
         var resource = new Resource
         {
@@ -86,6 +83,19 @@ public sealed class Resource : AuditableEntity
         }
 
         Year = year;
+    }
+
+    /// <summary>Moves the resource to another category and/or type. When <see cref="IsPublished"/> is true the caller must add a redirect.</summary>
+    public void MoveTo(Category category, ResourceType type)
+    {
+        ArgumentNullException.ThrowIfNull(category);
+        ArgumentNullException.ThrowIfNull(type);
+        EnsureCanHoldResources(category);
+
+        Category = category;
+        CategoryId = category.Id;
+        ResourceType = type;
+        ResourceTypeId = type.Id;
     }
 
     /// <summary>Changes the slug. When <see cref="IsPublished"/> is true the caller must add a redirect.</summary>
@@ -157,6 +167,14 @@ public sealed class Resource : AuditableEntity
     public void Unpublish() => Status = ContentStatus.Draft;
 
     public void Archive() => Status = ContentStatus.Archived;
+
+    private static void EnsureCanHoldResources(Category category)
+    {
+        if (category.Kind is not (CategoryKind.Subject or CategoryKind.Chapter))
+        {
+            throw new DomainException("Resources can only be added to a subject or a chapter.");
+        }
+    }
 
     /// <summary>A published page must never end up empty. Checked before any change is applied.</summary>
     private void EnsureStaysPublishable(string? intro, string? body, int fileCount)

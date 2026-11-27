@@ -1,0 +1,90 @@
+@page
+@model StudyPortal.Web.Pages.Admin.Resources.IndexModel
+@using StudyPortal.Domain.Common
+@{
+    ViewData["Title"] = "Resources";
+}
+
+<div class="flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-2xl font-bold">Resources</h1>
+    <a asp-page="Create" asp-route-category="@Model.Category" class="btn btn-primary btn-sm">Add resource</a>
+</div>
+
+@* A normal GET form. With htmx it reloads only #results while you type or pick, and keeps the URL in sync. *@
+<form method="get" class="mt-4 grid gap-2 sm:grid-cols-4"
+      hx-get="@Url.Page("Index")" hx-trigger="submit, input delay:300ms"
+      hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true">
+    <input asp-for="Q" name="q" type="search" class="input w-full" placeholder="Search titles" aria-label="Search titles">
+    <select asp-for="Category" name="category" asp-items="Model.CategoryItems" class="select w-full" aria-label="Category">
+        <option value="">All categories</option>
+    </select>
+    <select asp-for="Type" name="type" asp-items="Model.TypeItems" class="select w-full" aria-label="Type">
+        <option value="">All types</option>
+    </select>
+    <select asp-for="Status" name="status" asp-items="Html.GetEnumSelectList<ContentStatus>()" class="select w-full" aria-label="Status">
+        <option value="">Any status</option>
+    </select>
+    <noscript><button type="submit" class="btn btn-sm">Filter</button></noscript>
+</form>
+
+<div id="results" class="mt-4">
+    @if (Model.StatusMessage is { } status)
+    {
+        <div role="status" class="alert alert-success mb-4">@status</div>
+    }
+
+    <p class="mb-2 text-sm opacity-70">@Model.Results.TotalCount resource@(Model.Results.TotalCount == 1 ? "" : "s")</p>
+
+    @if (Model.Results.Items.Count > 0)
+    {
+        <div class="overflow-x-auto rounded-box bg-base-100 shadow">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Updated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Results.Items)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-page="Edit" asp-route-id="@row.Id" class="link link-hover font-medium">@row.Title</a>
+                                @if (row.Year is { } year)
+                                {
+                                    <span class="text-xs opacity-60">@year</span>
+                                }
+                            </td>
+                            <td class="text-sm">@AdminSelectLists.PathLabel(Model.Tree, row.CategoryId)</td>
+                            <td class="text-sm">@(Model.Tree.FindResourceType(row.ResourceTypeId)?.Name)</td>
+                            <td>
+                                <span class="badge badge-sm @(row.Status switch { ContentStatus.Published => "badge-success", ContentStatus.Archived => "badge-neutral", _ => "" })">@row.Status</span>
+                            </td>
+                            <td class="text-sm whitespace-nowrap">@row.UpdatedAt.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (Model.Results.TotalPages > 1)
+    {
+        <nav class="join mt-4" aria-label="Pages"
+             hx-boost:inherited="true" hx-target:inherited="#results" hx-select:inherited="#results" hx-swap:inherited="outerHTML">
+            @if (Model.Results.HasPrevious)
+            {
+                <a href="@Model.PageUrl(Model.Results.Page - 1)" class="join-item btn btn-sm">« Previous</a>
+            }
+            <span class="join-item btn btn-sm btn-disabled">Page @Model.Results.Page of @Model.Results.TotalPages</span>
+            @if (Model.Results.HasNext)
+            {
+                <a href="@Model.PageUrl(Model.Results.Page + 1)" class="join-item btn btn-sm">Next »</a>
+            }
+        </nav>
+    }
+</div>

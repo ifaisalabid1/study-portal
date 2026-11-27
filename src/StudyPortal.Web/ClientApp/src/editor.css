@@ -1,0 +1,55 @@
+/* Plain CSS on top of daisyUI's variables; the utility classes used in editor.js come from admin.css. */
+.rich-text {
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-field);
+    background: var(--color-base-100);
+}
+
+.rich-text:focus-within {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.rich-text-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem;
+    padding: 0.25rem;
+    border-bottom: 1px solid var(--color-base-300);
+    background: var(--color-base-100);
+    border-radius: var(--radius-field) var(--radius-field) 0 0;
+}
+
+.rich-text-content {
+    min-height: 12rem;
+    padding: 0.75rem 1rem;
+    outline: none;
+}
+
+.rich-text-content table {
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.rich-text-content th,
+.rich-text-content td {
+    position: relative;
+    border: 1px solid var(--color-base-300);
+    padding: 0.25rem 0.5rem;
+    vertical-align: top;
+}
+
+.rich-text-content .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: color-mix(in oklab, var(--color-primary) 15%, transparent);
+}
+
+.rich-text-content img.ProseMirror-selectednode {
+    outline: 3px solid var(--color-primary);
+}

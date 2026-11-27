@@ -1,0 +1,50 @@
+@page
+@model StudyPortal.Web.Pages.Admin.Resources.CreateModel
+@{
+    ViewData["Title"] = "Add resource";
+}
+
+<div class="card mx-auto max-w-xl bg-base-100 shadow">
+    <form method="post" class="card-body gap-4">
+        <h1 class="card-title">Add resource</h1>
+
+        @if (Model.ErrorMessage is { } error)
+        {
+            <div role="alert" class="alert alert-error">@error</div>
+        }
+
+        <label class="floating-label">
+            <span>Category</span>
+            <select asp-for="Input.CategoryId" asp-items="Model.CategoryItems" class="select w-full">
+                <option value="">Choose a subject or chapter</option>
+            </select>
+        </label>
+        <span asp-validation-for="Input.CategoryId" class="text-sm text-error"></span>
+
+        <label class="floating-label">
+            <span>Type</span>
+            <select asp-for="Input.ResourceTypeId" asp-items="Model.TypeItems" class="select w-full">
+                <option value="">Choose a type</option>
+            </select>
+        </label>
+        <span asp-validation-for="Input.ResourceTypeId" class="text-sm text-error"></span>
+
+        <label class="floating-label">
+            <span>Title</span>
+            <input asp-for="Input.Title" class="input w-full" placeholder="Title">
+        </label>
+        <span asp-validation-for="Input.Title" class="text-sm text-error"></span>
+
+        <label class="floating-label">
+            <span>Slug</span>
+            <input asp-for="Input.Slug" class="input w-full" placeholder="Slug (optional)">
+        </label>
+        <span class="text-sm opacity-70">The last part of the URL. Leave it blank to build it from the title.</span>
+        <span asp-validation-for="Input.Slug" class="text-sm text-error"></span>
+
+        <div class="card-actions justify-end">
+            <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary">Create draft</button>
+        </div>
+    </form>
+</div>

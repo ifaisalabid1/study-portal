@@ -1,17 +1,26 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
+using StudyPortal.Application.Common;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Domain.Common;
-using StudyPortal.Domain.Seo;
 using StudyPortal.Domain.Taxonomy;
 using StudyPortal.Infrastructure.Persistence;
+using StudyPortal.Infrastructure.Routing;
 
 namespace StudyPortal.Infrastructure.Taxonomy;
 
-internal sealed class CategoryEditor(AppDbContext db, ITaxonomyProvider taxonomy) : ICategoryEditor
+internal sealed class CategoryEditor(
+    AppDbContext db, ITaxonomyProvider taxonomy, IRichTextSanitizer sanitizer, RedirectWriter redirects) : ICategoryEditor
 {
     private const int SqliteConstraintUnique = 2067;
+
+    public Task<string?> GetIntroHtmlAsync(int id, CancellationToken cancellationToken = default) =>
+        db.Categories
+            .AsNoTracking()
+            .Where(c => c.Id == id)
+            .Select(c => c.IntroHtml)
+            .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<int> CreateAsync(NewCategory category, CancellationToken cancellationToken = default)
     {
@@ -62,7 +71,7 @@ internal sealed class CategoryEditor(AppDbContext db, ITaxonomyProvider taxonomy
             .ConfigureAwait(false) ?? throw NotFound(changes.Id);
 
         category.Rename(changes.Name);
-        category.UpdateContent(category.IntroHtml, changes.SeoTitle, changes.SeoDescription);
+        category.UpdateContent(sanitizer.Sanitize(changes.IntroHtml), changes.SeoTitle, changes.SeoDescription);
 
         var newSlug = ToSlug(changes.Slug, changes.Name);
         if (newSlug != category.Slug)
@@ -150,59 +159,7 @@ internal sealed class CategoryEditor(AppDbContext db, ITaxonomyProvider taxonomy
             descendant.RefreshPath();
         }
 
-        await UpdateRedirectsAsync(
-                Redirect.NormalizePath(oldPath), Redirect.NormalizePath(category.Path), wasPublic, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// One redirect row per renamed category: RedirectQueries matches by prefix, so it also covers
-    /// every chapter, listing and resource URL below it.
-    /// </summary>
-    private async Task UpdateRedirectsAsync(string oldUrl, string newUrl, bool addRedirect, CancellationToken cancellationToken)
-    {
-        // 1. The new URL is live again (e.g. A→B, then back to A): a redirect away from it is dead weight.
-        var shadowed = await db.Redirects
-            .Where(r => r.FromPath == newUrl)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-        db.Redirects.RemoveRange(shadowed);
-
-        // 2. Collapse chains: redirects into the old subtree now point straight into the new one.
-        var pointingIn = await db.Redirects
-            .Where(r => r.FromPath != newUrl && (r.ToPath == oldUrl || r.ToPath!.StartsWith(oldUrl + "/")))
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        foreach (var redirect in pointingIn)
-        {
-            var target = newUrl + redirect.ToPath![oldUrl.Length..];
-            if (target == redirect.FromPath)
-            {
-                db.Redirects.Remove(redirect);
-            }
-            else
-            {
-                redirect.Retarget(target);
-            }
-        }
-
-        // 3. Old URL → new URL.
-        if (addRedirect)
-        {
-            var existing = await db.Redirects
-                .SingleOrDefaultAsync(r => r.FromPath == oldUrl, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (existing is null)
-            {
-                db.Redirects.Add(Redirect.To(oldUrl, newUrl));
-            }
-            else
-            {
-                existing.Retarget(newUrl);
-            }
-        }
+        await redirects.MoveAsync(oldPath, category.Path, wasPublic, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

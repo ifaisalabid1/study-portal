@@ -10,6 +10,7 @@ export default defineConfig({
   input: {
     site: src("site.js"),
     admin: src("admin.js"),
+    editor: src("editor.js"), // TipTap: loaded only on the editor pages
   },
   build: {
     outDir: fileURLToPath(new URL("../wwwroot/dist", import.meta.url)),
