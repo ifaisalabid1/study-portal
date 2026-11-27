@@ -1,7 +1,5 @@
 using System.Globalization;
-using System.Net;
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 
 using CsvHelper;
 
@@ -17,9 +15,11 @@ using StudyPortal.Domain.Content;
 using StudyPortal.Domain.Taxonomy;
 using StudyPortal.Infrastructure.Persistence;
 
+using static StudyPortal.Infrastructure.Import.ImportText;
+
 namespace StudyPortal.Infrastructure.Import;
 
-internal sealed partial class ResourceImporter(
+internal sealed class ResourceImporter(
     AppDbContext db,
     ITaxonomyProvider taxonomy,
     IResourceAdminQueries adminQueries,
@@ -28,7 +28,7 @@ internal sealed partial class ResourceImporter(
     public async Task<ImportReport> ImportAsync(
             Stream csv,
             IImportFileSource files,
-            ResourceImportOptions options,
+            ImportOptions options,
             IProgress<ImportProgress>? progress = null,
             CancellationToken cancellationToken = default)
     {
@@ -76,7 +76,7 @@ internal sealed partial class ResourceImporter(
 
         if (options.DryRun || results.Any(r => r.Outcome == ImportOutcome.Invalid))
         {
-            return new ImportReport(Order(results), Applied: false);
+            return new ImportReport(InRowOrder(results), Applied: false);
         }
 
         var toSave = plans.Where(p => !p.Skip).ToList();
@@ -89,7 +89,7 @@ internal sealed partial class ResourceImporter(
             progress?.Report(new ImportProgress(i + 1, toSave.Count, result));
         }
 
-        return new ImportReport(Order(results), Applied: true);
+        return new ImportReport(InRowOrder(results), Applied: true);
     }
 
     private static List<(int Row, ResourceCsvRow Cells)> Read(Stream csv)
@@ -98,9 +98,7 @@ internal sealed partial class ResourceImporter(
 
         if (!reader.TryValidateHeader<ResourceCsvRow>(out var missing))
         {
-            throw new InvalidDataException(
-                $"The CSV is missing the column(s) {string.Join(", ", missing.Select(ColumnName))}. "
-                + $"Expected a header like: {string.Join(',', ResourceImportFormat.Columns)}");
+            throw MissingColumns(missing, ResourceImportFormat.Columns);
         }
 
         var records = new List<(int, ResourceCsvRow)>();
@@ -281,7 +279,7 @@ internal sealed partial class ResourceImporter(
     /// An update keeps the current value of every blank cell, so the publish rule is checked on the merged result.
     /// </summary>
     private async Task MatchExistingAsync(
-        List<RowPlan> plans, ExistingResourceMode mode, List<ImportRowResult> results, CancellationToken cancellationToken)
+        List<RowPlan> plans, ExistingRowMode mode, List<ImportRowResult> results, CancellationToken cancellationToken)
     {
         var categoryIds = plans.Select(p => p.CategoryId).Distinct().ToList();
         var existing = (await db.Resources
@@ -315,7 +313,7 @@ internal sealed partial class ResourceImporter(
             }
 
             plan.ExistingId = existingId;
-            if (mode == ExistingResourceMode.Skip)
+            if (mode == ExistingRowMode.Skip)
             {
                 plan.Skip = true;
                 Replace(results, new ImportRowResult(plan.Row, plan.Path, ImportOutcome.Skipped, $"already exists (#{existingId})"));
@@ -450,29 +448,10 @@ internal sealed partial class ResourceImporter(
         return body is null && fileCount == 0 ? "status is published but there is neither body nor a file" : null;
     }
 
-    /// <summary>HTML is kept as is (the editor sanitizes it). Plain text becomes paragraphs: a blank line starts a new one.</summary>
-    private static string? ToHtml(string? cell)
-    {
-        if (string.IsNullOrWhiteSpace(cell))
-        {
-            return null;
-        }
-
-        if (LooksLikeHtml().IsMatch(cell))
-        {
-            return cell;
-        }
-
-        var paragraphs = ParagraphBreak().Split(cell.Trim().ReplaceLineEndings("\n"));
-        return string.Concat(paragraphs.Select(p => $"<p>{WebUtility.HtmlEncode(p.Trim()).Replace("\n", "<br>", StringComparison.Ordinal)}</p>"));
-    }
-
     private static List<string> SplitFiles(string? cell) =>
         string.IsNullOrWhiteSpace(cell)
             ? []
             : [.. cell.Split(ResourceImportFormat.FileSeparator, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
-
-    private static string? Blank(string? cell) => string.IsNullOrWhiteSpace(cell) ? null : cell.Trim();
 
     private static string RawPath(ResourceCsvRow cells) =>
         $"{cells.Category.Trim('/')}/{cells.Type}/{(string.IsNullOrWhiteSpace(cells.Slug) ? cells.Title : cells.Slug)}";
@@ -482,24 +461,6 @@ internal sealed partial class ResourceImporter(
         plan.Skip = true;
         return new ImportRowResult(plan.Row, plan.Path, ImportOutcome.Invalid, message);
     }
-
-    private static void Replace(List<ImportRowResult> results, ImportRowResult result) =>
-        results[results.FindIndex(r => r.Row == result.Row)] = result;
-
-    private static List<ImportRowResult> Order(List<ImportRowResult> results) => [.. results.OrderBy(r => r.Row)];
-
-    /// <summary>CsvHelper reports a missing column as "ResourceCsvRow.Category ('category')"; show only the header name.</summary>
-    private static string ColumnName(string missing) =>
-        QuotedName().Match(missing) is { Success: true } match ? match.Groups[1].Value : missing;
-
-    [GeneratedRegex(@"\('([^']*)'\)", RegexOptions.CultureInvariant)]
-    private static partial Regex QuotedName();
-
-    [GeneratedRegex(@"<\s*[a-zA-Z/!]", RegexOptions.CultureInvariant)]
-    private static partial Regex LooksLikeHtml();
-
-    [GeneratedRegex(@"\n[ \t]*\n\s*", RegexOptions.CultureInvariant)]
-    private static partial Regex ParagraphBreak();
 
     /// <summary>A validated row. For an update, blank cells are filled from the resource's current values.</summary>
     private sealed class RowPlan(int row, int categoryId, int resourceTypeId, string path, string title, Slug slug)

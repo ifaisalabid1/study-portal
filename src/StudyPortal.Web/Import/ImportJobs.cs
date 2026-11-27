@@ -23,7 +23,7 @@ public sealed record ImportJobSnapshot(
     ImportJobState State, int Saved, int ToSave, IReadOnlyList<ImportRowResult> Rows, ImportReport? Result, string? Error);
 
 /// <summary>One import of a staged batch. Written by <see cref="ImportWorker"/>, read by the page.</summary>
-public sealed class ImportJob(string batch, ExistingResourceMode mode, DateTime queuedAt) : IProgress<ImportProgress>
+public sealed class ImportJob(string batch, ImportKind kind, ExistingRowMode mode, DateTime queuedAt) : IProgress<ImportProgress>
 {
     private readonly Lock _gate = new();
     private readonly List<ImportRowResult> _rows = [];
@@ -34,7 +34,8 @@ public sealed class ImportJob(string batch, ExistingResourceMode mode, DateTime 
     private string? _error;
 
     public string Batch { get; } = batch;
-    public ExistingResourceMode Mode { get; } = mode;
+    public ImportKind Kind { get; } = kind;
+    public ExistingRowMode Mode { get; } = mode;
     public DateTime QueuedAt { get; } = queuedAt;
 
     public bool IsDone
@@ -117,7 +118,7 @@ public sealed class ImportScheduler(TimeProvider clock)
     public ImportJob? Find(string? batch) => batch is not null && _jobs.TryGetValue(batch, out var job) ? job : null;
 
     /// <summary>Queues the batch, unless it is already queued or running (a double-click): then that job is returned.</summary>
-    public ImportJob Enqueue(string batch, ExistingResourceMode mode)
+    public ImportJob Enqueue(string batch, ImportKind kind, ExistingRowMode mode)
     {
         lock (_gate)
         {
@@ -132,7 +133,7 @@ public sealed class ImportScheduler(TimeProvider clock)
                 _jobs.TryRemove(old.Batch, out _);
             }
 
-            var job = new ImportJob(batch, mode, now);
+            var job = new ImportJob(batch, kind, mode, now);
             _jobs[batch] = job;
             _channel.Writer.TryWrite(job);
             return job;
@@ -165,13 +166,21 @@ public sealed partial class ImportWorker(
             var scope = scopes.CreateAsyncScope();
             await using (scope.ConfigureAwait(false))
             {
-                var importer = scope.ServiceProvider.GetRequiredService<IResourceImporter>();
+                var options = new ImportOptions(DryRun: false, job.Mode);
                 var csv = staging.OpenCsv(job.Batch);
                 await using (csv.ConfigureAwait(false))
                 {
-                    using var files = staging.OpenFiles(job.Batch);
-                    report = await importer.ImportAsync(
-                        csv, files, new ResourceImportOptions(DryRun: false, job.Mode), job, stoppingToken);
+                    if (job.Kind == ImportKind.Resources)
+                    {
+                        using var files = staging.OpenFiles(job.Batch);
+                        report = await scope.ServiceProvider.GetRequiredService<IResourceImporter>()
+                            .ImportAsync(csv, files, options, job, stoppingToken);
+                    }
+                    else
+                    {
+                        report = await scope.ServiceProvider.GetRequiredService<IQuestionImporter>()
+                            .ImportAsync(csv, options, job, stoppingToken);
+                    }
                 }
             }
 

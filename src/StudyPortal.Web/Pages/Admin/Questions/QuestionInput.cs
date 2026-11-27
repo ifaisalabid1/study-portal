@@ -73,25 +73,17 @@ public sealed class QuestionInput
     /// <summary>A blank question, with the fixed wording True/False and Assertion–Reason questions always use.</summary>
     public static QuestionInput Template(int? chapterId, QuestionType type)
     {
-        var input = new QuestionInput { CategoryId = chapterId, Type = type };
-        switch (type)
+        var input = new QuestionInput
         {
-            case QuestionType.TrueFalse:
-                input.Options = [new() { Text = "True" }, new() { Text = "False" }];
-                break;
-            case QuestionType.AssertionReason:
-                // The &nbsp; keeps the cursor outside the bold label, so typed text isn't bold.
-                input.StemHtml = "<p><strong>Assertion (A):</strong>&nbsp;</p><p><strong>Reason (R):</strong>&nbsp;</p>";
-                input.Options =
-                [
-                    new() { Text = "Both A and R are true, and R is the correct explanation of A." },
-                    new() { Text = "Both A and R are true, but R is not the correct explanation of A." },
-                    new() { Text = "A is true, but R is false." },
-                    new() { Text = "A is false, but R is true." },
-                ];
-                break;
-            default:
-                break;
+            CategoryId = chapterId,
+            Type = type,
+            Options = [.. StandardOptions.For(type).Select(text => new OptionInput { Text = text })],
+        };
+
+        if (type == QuestionType.AssertionReason)
+        {
+            // The &nbsp; keeps the cursor outside the bold label, so typed text isn't bold.
+            input.StemHtml = "<p><strong>Assertion (A):</strong>&nbsp;</p><p><strong>Reason (R):</strong>&nbsp;</p>";
         }
 
         return input.WithOptionRows();

@@ -15,7 +15,8 @@ namespace StudyPortal.Web.Pages.Admin.Import;
 // Cloudflare's free plan stops at 100 MB per request (see Resources/Files).
 [RequestSizeLimit(MaxRequestBytes)]
 [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
-public sealed class IndexModel(ImportStaging staging, ImportScheduler scheduler, IResourceImporter importer) : PageModel
+public sealed class IndexModel(
+    ImportStaging staging, ImportScheduler scheduler, IResourceImporter resourceImporter, IQuestionImporter questionImporter) : PageModel
 {
     public const long MaxRequestBytes = 100_000_000;
 
@@ -23,7 +24,11 @@ public sealed class IndexModel(ImportStaging staging, ImportScheduler scheduler,
     [BindProperty(SupportsGet = true)]
     public string? Batch { get; set; }
 
-    /// <summary>Update resources whose URL already exists, instead of skipping them.</summary>
+    /// <summary>What is imported. A staged batch knows its own kind; this only picks the upload form.</summary>
+    [BindProperty(SupportsGet = true)]
+    public ImportKind Kind { get; set; }
+
+    /// <summary>Update items that already exist, instead of skipping them.</summary>
     [BindProperty(SupportsGet = true)]
     public bool Update { get; set; }
 
@@ -44,80 +49,97 @@ public sealed class IndexModel(ImportStaging staging, ImportScheduler scheduler,
         if (scheduler.Find(Batch) is { } job)
         {
             Job = job.Snapshot();
-            Update = job.Mode == ExistingResourceMode.Update;
+            Kind = job.Kind;
+            Update = job.Mode == ExistingRowMode.Update;
             return Page();
         }
 
-        if (!staging.Exists(Batch))
+        if (staging.KindOf(Batch) is not { } kind)
         {
             ErrorMessage = "That upload has expired or was already imported. Upload the files again.";
             return RedirectToPage(new { batch = (string?)null, update = (bool?)null });
         }
 
+        Kind = kind;
+
         // Re-checked on every visit, so the preview reflects the database as it is now.
         var csv = staging.OpenCsv(Batch);
         await using (csv.ConfigureAwait(false))
         {
-            using var files = staging.OpenFiles(Batch);
-            Preview = await importer.ImportAsync(csv, files, new ResourceImportOptions(DryRun: true, Mode), cancellationToken: cancellationToken);
+            var options = new ImportOptions(DryRun: true, Mode);
+            if (kind == ImportKind.Resources)
+            {
+                using var files = staging.OpenFiles(Batch);
+                Preview = await resourceImporter.ImportAsync(csv, files, options, cancellationToken: cancellationToken);
+            }
+            else
+            {
+                Preview = await questionImporter.ImportAsync(csv, options, cancellationToken: cancellationToken);
+            }
         }
 
         return Page();
     }
 
     /// <summary>An empty CSV with the header row, to fill in a spreadsheet.</summary>
-    public FileContentResult OnGetTemplate() =>
-        File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(string.Join(',', ResourceImportFormat.Columns) + "\r\n")).ToArray(),
-            "text/csv", "resources-template.csv");
+    public FileContentResult OnGetTemplate()
+    {
+        var (columns, name) = Kind == ImportKind.Resources
+            ? (ResourceImportFormat.Columns, "resources-template.csv")
+            : (QuestionImportFormat.Columns, "questions-template.csv");
+        var header = Encoding.UTF8.GetBytes(string.Join(',', columns) + "\r\n");
+        return File([.. Encoding.UTF8.GetPreamble(), .. header], "text/csv", name); // the BOM makes Excel read UTF-8
+    }
 
     public async Task<IActionResult> OnPostPreviewAsync(IFormFile? csv, IFormFile? zip, CancellationToken cancellationToken)
     {
         if (csv is null || csv.Length == 0 || !HasExtension(csv, ".csv"))
         {
             ErrorMessage = "Choose the CSV file (.csv).";
-            return RedirectToPage();
+            return RedirectToPage(new { kind = Kind });
         }
 
-        if (zip is { Length: 0 })
+        if (zip is { Length: 0 } || Kind != ImportKind.Resources)
         {
-            zip = null; // an empty file input
+            zip = null; // an empty file input, or questions (they have no files)
         }
 
         if (zip is not null && !HasExtension(zip, ".zip"))
         {
             ErrorMessage = "The PDFs must be uploaded as one .zip file.";
-            return RedirectToPage();
+            return RedirectToPage(new { kind = Kind });
         }
 
         try
         {
-            var batch = await staging.SaveAsync(csv, zip, cancellationToken);
+            var batch = await staging.SaveAsync(Kind, csv, zip, cancellationToken);
             return RedirectToPage(new { batch, update = Update });
         }
         catch (InvalidDataException)
         {
             ErrorMessage = $"'{Path.GetFileName(zip?.FileName)}' is not a valid zip file.";
-            return RedirectToPage();
+            return RedirectToPage(new { kind = Kind });
         }
     }
 
     public IActionResult OnPostImport()
     {
-        if (!staging.Exists(Batch))
+        if (staging.KindOf(Batch) is not { } kind)
         {
             ErrorMessage = "That upload has expired or was already imported. Upload the files again.";
             return RedirectToPage(new { batch = (string?)null, update = (bool?)null });
         }
 
-        scheduler.Enqueue(Batch!, Mode);
+        scheduler.Enqueue(Batch!, kind, Mode);
         return RedirectToPage(new { batch = Batch });
     }
 
-    private ExistingResourceMode Mode => Update ? ExistingResourceMode.Update : ExistingResourceMode.Skip;
+    private ExistingRowMode Mode => Update ? ExistingRowMode.Update : ExistingRowMode.Skip;
 
     private static bool HasExtension(IFormFile file, string extension) =>
         Path.GetExtension(file.FileName).Equals(extension, StringComparison.OrdinalIgnoreCase);
 }
+
 
 /// <summary>Model of the _ImportRows partial.</summary>
 /// <param name="Applied">False for a preview: outcomes read "would create" and so on.</param>

@@ -1,5 +1,6 @@
 using StudyPortal.Application;
 using StudyPortal.Application.Common;
+using StudyPortal.Application.Import;
 using StudyPortal.Infrastructure;
 using StudyPortal.Infrastructure.Files;
 using StudyPortal.Web.Auth;
@@ -38,9 +39,15 @@ if (args is ["create-admin", var adminEmail])
     return;
 }
 
-if (args is ["import-resources", .. var importArgs])
+if (args is ["import-resources", .. var resourceArgs])
 {
-    Environment.ExitCode = await ImportResourcesCommand.RunAsync(app.Services, importArgs);
+    Environment.ExitCode = await ImportCommand.RunAsync(app.Services, ImportKind.Resources, resourceArgs);
+    return;
+}
+
+if (args is ["import-questions", .. var questionArgs])
+{
+    Environment.ExitCode = await ImportCommand.RunAsync(app.Services, ImportKind.Questions, questionArgs);
     return;
 }
 

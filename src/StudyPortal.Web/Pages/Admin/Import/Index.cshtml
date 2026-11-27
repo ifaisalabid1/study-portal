@@ -5,14 +5,24 @@
 @using StudyPortal.Web.Import
 @using StudyPortal.Web.Pages.Admin.Import
 @{
-    ViewData["Title"] = "Import resources";
+    var noun = Model.Kind == ImportKind.Resources ? "resources" : "questions";
+    ViewData["Title"] = $"Import {noun}";
 }
 
 <div class="flex flex-wrap items-center justify-between gap-2">
-    <h1 class="text-2xl font-bold">Import resources</h1>
+    <h1 class="text-2xl font-bold">Import @noun</h1>
     @if (Model.Batch is not null)
     {
-        <a asp-page="Index" asp-route-batch="" class="btn btn-ghost btn-sm">New import</a>
+        <a asp-page="Index" asp-route-batch="" asp-route-kind="@Model.Kind" class="btn btn-ghost btn-sm">New import</a>
+    }
+    else
+    {
+        <div role="tablist" class="tabs tabs-box tabs-sm">
+            <a role="tab" asp-page="Index" asp-route-kind="@ImportKind.Resources"
+               class="tab @(Model.Kind == ImportKind.Resources ? "tab-active" : null)">Resources</a>
+            <a role="tab" asp-page="Index" asp-route-kind="@ImportKind.Questions"
+               class="tab @(Model.Kind == ImportKind.Questions ? "tab-active" : null)">Questions</a>
+        </div>
     }
 </div>
 
@@ -91,11 +101,11 @@ else if (Model.Preview is { } preview)
             }
             else if (toSave == 0)
             {
-                <p class="grow">Nothing to import: every row already exists. Tick “Update existing resources” when uploading to update them instead.</p>
+                <p class="grow">Nothing to import: every row already exists. Tick “Update existing @noun” when uploading to update them instead.</p>
             }
             else
             {
-                <p class="grow">Mode: @(Model.Update ? "existing resources are updated" : "existing resources are skipped").</p>
+                <p class="grow">Mode: existing @noun are @(Model.Update ? "updated" : "skipped").</p>
                 <form method="post" asp-page-handler="Import">
                     <input type="hidden" asp-for="Batch">
                     <input type="hidden" asp-for="Update">
@@ -111,41 +121,76 @@ else
 {
     <form method="post" asp-page-handler="Preview" enctype="multipart/form-data"
           class="mt-4 grid gap-4 rounded-box bg-base-100 p-4 shadow md:grid-cols-2">
+        <input type="hidden" asp-for="Kind">
         <fieldset class="fieldset">
             <legend class="fieldset-legend">CSV file</legend>
             <input type="file" name="csv" accept=".csv,text/csv" required class="file-input w-full">
-            <p class="label">One row per resource. <a asp-page-handler="Template" class="link">Download the template</a>.</p>
+            <p class="label">One row per @(Model.Kind == ImportKind.Resources ? "resource" : "question"). <a asp-page-handler="Template" asp-route-kind="@Model.Kind" class="link">Download the template</a>.</p>
         </fieldset>
-        <fieldset class="fieldset">
-            <legend class="fieldset-legend">PDFs (optional)</legend>
-            <input type="file" name="zip" accept=".zip,application/zip" class="file-input w-full">
-            <p class="label">One .zip with the files named in the CSV. Up to @(IndexModel.MaxRequestBytes / 1_000_000) MB in all, @ResourceFileRules.MaxSizeMegabytes MB per PDF.</p>
-        </fieldset>
+        @if (Model.Kind == ImportKind.Resources)
+        {
+            <fieldset class="fieldset">
+                <legend class="fieldset-legend">PDFs (optional)</legend>
+                <input type="file" name="zip" accept=".zip,application/zip" class="file-input w-full">
+                <p class="label">One .zip with the files named in the CSV. Up to @(IndexModel.MaxRequestBytes / 1_000_000) MB in all, @ResourceFileRules.MaxSizeMegabytes MB per PDF.</p>
+            </fieldset>
+        }
         <label class="label md:col-span-2">
             <input type="checkbox" asp-for="Update" class="checkbox checkbox-sm">
-            Update existing resources (blank cells keep their value; files are added, never removed)
+            @if (Model.Kind == ImportKind.Resources)
+            {
+                <text>Update existing resources (same URL; blank cells keep their value; files are added, never removed)</text>
+            }
+            else
+            {
+                <text>Update existing questions (same text in the same chapter; blank cells keep their value)</text>
+            }
         </label>
         <div class="md:col-span-2">
-            <button type="submit" class="btn btn-primary">Check the files</button>
+            <button type="submit" class="btn btn-primary">Check the @(Model.Kind == ImportKind.Resources ? "files" : "CSV")</button>
             <span class="ml-2 text-sm opacity-70">Nothing is saved until you confirm.</span>
         </div>
     </form>
 
-    <details class="mt-4 rounded-box bg-base-100 p-4 shadow">
-        <summary class="cursor-pointer font-medium">CSV columns</summary>
-        <div class="prose prose-sm mt-2 max-w-none">
-            <p><code>category</code>, <code>type</code> and <code>title</code> are required; the other columns may be left out.</p>
-            <ul>
-                <li><code>category</code>: the category path, e.g. <code>cbse/class-10/science</code> (a subject or a chapter)</li>
-                <li><code>type</code>: a resource type slug, e.g. <code>worksheets</code></li>
-                <li><code>slug</code>: built from the title when blank</li>
-                <li><code>year</code>: 1990–2100</li>
-                <li><code>language</code>: @string.Join(" or ", ResourceLanguages.All.Select(l => l.Code)) (default @ResourceLanguages.Default)</li>
-                <li><code>status</code>: <code>draft</code> (default) or <code>published</code> (needs an intro, plus a body or a file)</li>
-                <li><code>intro</code>, <code>body</code>: HTML, or plain text where a blank line starts a new paragraph</li>
-                <li><code>files</code>: PDF names in the zip separated by <code>@ResourceImportFormat.FileSeparator</code></li>
-                <li><code>seo_title</code>, <code>seo_description</code></li>
-            </ul>
-        </div>
-    </details>
+    @if (Model.Kind == ImportKind.Resources)
+    {
+        <details class="mt-4 rounded-box bg-base-100 p-4 shadow">
+            <summary class="cursor-pointer font-medium">CSV columns</summary>
+            <div class="prose prose-sm mt-2 max-w-none">
+                <p><code>category</code>, <code>type</code> and <code>title</code> are required; the other columns may be left out.</p>
+                <ul>
+                    <li><code>category</code>: the category path, e.g. <code>cbse/class-10/science</code> (a subject or a chapter)</li>
+                    <li><code>type</code>: a resource type slug, e.g. <code>worksheets</code></li>
+                    <li><code>slug</code>: built from the title when blank</li>
+                    <li><code>year</code>: 1990–2100</li>
+                    <li><code>language</code>: @string.Join(" or ", ResourceLanguages.All.Select(l => l.Code)) (default @ResourceLanguages.Default)</li>
+                    <li><code>status</code>: <code>draft</code> (default) or <code>published</code> (needs an intro, plus a body or a file)</li>
+                    <li><code>intro</code>, <code>body</code>: HTML, or plain text where a blank line starts a new paragraph</li>
+                    <li><code>files</code>: PDF names in the zip separated by <code>@ResourceImportFormat.FileSeparator</code></li>
+                    <li><code>seo_title</code>, <code>seo_description</code></li>
+                </ul>
+            </div>
+        </details>
+    }
+
+    else
+    {
+        <details class="mt-4 rounded-box bg-base-100 p-4 shadow">
+            <summary class="cursor-pointer font-medium">CSV columns</summary>
+            <div class="prose prose-sm mt-2 max-w-none">
+                <p><code>chapter</code>, <code>question</code> and <code>answer</code> are required; the other columns may be left out.</p>
+                <ul>
+                    <li><code>chapter</code>: the chapter path, e.g. <code>cbse/class-10/science/light</code></li>
+                    <li><code>question</code>: HTML, or plain text where a blank line starts a new paragraph</li>
+                    <li><code>type</code>: <code>single</code> (default), <code>multiple</code>, <code>true-false</code> or <code>assertion-reason</code></li>
+                    <li><code>a</code> … <code>f</code>: the options; blank ones are skipped. True/false and assertion-reason questions may leave them all blank to use the standard wording.</li>
+                    <li><code>answer</code>: the correct letter(s), e.g. <code>B</code>, or <code>A,C</code> for a multiple question; true/false also takes <code>true</code> or <code>false</code></li>
+                    <li><code>explanation</code>: HTML or plain text</li>
+                    <li><code>difficulty</code>: <code>easy</code>, <code>medium</code> (default) or <code>hard</code></li>
+                    <li><code>source</code>: e.g. CBSE 2024 Board Paper</li>
+                    <li><code>status</code>: <code>draft</code> (default) or <code>published</code></li>
+                </ul>
+            </div>
+        </details>
+    }
 }

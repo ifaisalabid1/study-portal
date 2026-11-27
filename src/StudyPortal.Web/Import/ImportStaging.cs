@@ -2,6 +2,8 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
+using StudyPortal.Application.Import;
+
 namespace StudyPortal.Web.Import;
 
 /// <summary>
@@ -11,7 +13,6 @@ namespace StudyPortal.Web.Import;
 /// </summary>
 public sealed partial class ImportStaging(IHostEnvironment environment, TimeProvider clock)
 {
-    private const string CsvName = "resources.csv";
     private const string ZipName = "files.zip";
     private static readonly TimeSpan MaxAge = TimeSpan.FromDays(1);
 
@@ -19,7 +20,7 @@ public sealed partial class ImportStaging(IHostEnvironment environment, TimeProv
 
     /// <summary>Saves the uploads and returns the new batch id.</summary>
     /// <exception cref="InvalidDataException">The zip can't be opened.</exception>
-    public async Task<string> SaveAsync(IFormFile csv, IFormFile? zip, CancellationToken cancellationToken)
+    public async Task<string> SaveAsync(ImportKind kind, IFormFile csv, IFormFile? zip, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(csv);
         DeleteExpired();
@@ -28,7 +29,7 @@ public sealed partial class ImportStaging(IHostEnvironment environment, TimeProv
         var folder = Directory.CreateDirectory(Path.Combine(_root, batch)).FullName;
         try
         {
-            await CopyAsync(csv, Path.Combine(folder, CsvName), cancellationToken);
+            await CopyAsync(csv, Path.Combine(folder, CsvName(kind)), cancellationToken);
             if (zip is not null)
             {
                 var zipPath = Path.Combine(folder, ZipName);
@@ -45,9 +46,29 @@ public sealed partial class ImportStaging(IHostEnvironment environment, TimeProv
         return batch;
     }
 
-    public bool Exists(string? batch) => IsBatchId(batch) && File.Exists(Path.Combine(_root, batch!, CsvName));
+    public bool Exists(string? batch) => KindOf(batch) is not null;
 
-    public Stream OpenCsv(string batch) => File.OpenRead(Path.Combine(Folder(batch), CsvName));
+    /// <summary>What the batch's CSV holds (its file name says), or null when there is no such batch.</summary>
+    public ImportKind? KindOf(string? batch)
+    {
+        if (!IsBatchId(batch))
+        {
+            return null;
+        }
+
+        foreach (var kind in Enum.GetValues<ImportKind>())
+        {
+            if (File.Exists(Path.Combine(_root, batch!, CsvName(kind))))
+            {
+                return kind;
+            }
+        }
+
+        return null;
+    }
+
+    public Stream OpenCsv(string batch) =>
+        File.OpenRead(Path.Combine(Folder(batch), CsvName(KindOf(batch) ?? throw new FileNotFoundException($"No batch {batch}."))));
 
     /// <summary>The PDFs of the batch: its zip, or no files at all when none was uploaded.</summary>
     public ZipFileSource OpenFiles(string batch)
@@ -93,6 +114,8 @@ public sealed partial class ImportStaging(IHostEnvironment environment, TimeProv
             await upload.CopyToAsync(target, cancellationToken);
         }
     }
+
+    private static string CsvName(ImportKind kind) => kind == ImportKind.Resources ? "resources.csv" : "questions.csv";
 
     private static bool IsBatchId(string? value) => value is not null && BatchId().IsMatch(value);
 

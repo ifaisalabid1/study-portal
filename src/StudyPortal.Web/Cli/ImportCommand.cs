@@ -3,12 +3,13 @@ using StudyPortal.Application.Import;
 namespace StudyPortal.Web.Cli;
 
 /// <summary>
-/// `dotnet run -- import-resources resources.csv [--files ./pdfs] [--update] [--dry-run]`
-/// (or `./StudyPortal.Web import-resources …` on the server). `--template` prints an empty CSV header.
+/// `dotnet run -- import-resources resources.csv [--files ./pdfs] [--update] [--dry-run]` and
+/// `dotnet run -- import-questions questions.csv [--update] [--dry-run]`
+/// (or `./StudyPortal.Web import-… …` on the server). `--template` prints an empty CSV header.
 /// </summary>
-internal static class ImportResourcesCommand
+internal static class ImportCommand
 {
-    private const string Usage = """
+    private const string ResourcesUsage = """
         Usage: import-resources <file.csv> [--files <folder>] [--update] [--dry-run]
                import-resources --template > resources.csv
 
@@ -31,17 +32,41 @@ internal static class ImportResourcesCommand
         If any row is invalid, nothing is imported.
         """;
 
-    public static async Task<int> RunAsync(IServiceProvider services, string[] args)
+    private const string QuestionsUsage = """
+        Usage: import-questions <file.csv> [--update] [--dry-run]
+               import-questions --template > questions.csv
+
+          --update          Update questions whose text already exists in the chapter (default: skip them).
+                            Blank cells keep the current value; blank options and answer keep the options.
+          --dry-run         Check every row and show what would happen, without saving anything.
+
+        Columns: chapter, question and answer are required; the others may be left out.
+          chapter          Chapter path, e.g. cbse/class-10/science/light
+          question         HTML, or plain text where a blank line starts a new paragraph
+          type             single (default), multiple, true-false or assertion-reason
+          a … f            The options; blank ones are skipped. True/false and assertion-reason
+                           questions may leave them all blank to use the standard wording.
+          answer           The correct letter(s): B, or A,C for a multiple question (true/false: true or false)
+          explanation      HTML or plain text
+          difficulty       easy, medium (default) or hard
+          source           e.g. CBSE 2024 Board Paper
+          status           draft (default) or published
+
+        If any row is invalid, nothing is imported.
+        """;
+
+    public static async Task<int> RunAsync(IServiceProvider services, ImportKind kind, string[] args)
     {
         if (args is ["--template"])
         {
-            Console.WriteLine(string.Join(',', ResourceImportFormat.Columns));
+            var columns = kind == ImportKind.Resources ? ResourceImportFormat.Columns : QuestionImportFormat.Columns;
+            Console.WriteLine(string.Join(',', columns));
             return 0;
         }
 
-        if (!TryParse(args, out var csvPath, out var filesFolder, out var options))
+        if (!TryParse(kind, args, out var csvPath, out var filesFolder, out var options))
         {
-            await Console.Error.WriteLineAsync(Usage);
+            await Console.Error.WriteLineAsync(kind == ImportKind.Resources ? ResourcesUsage : QuestionsUsage);
             return 2;
         }
 
@@ -59,19 +84,22 @@ internal static class ImportResourcesCommand
         }
 
         await using var scope = services.CreateAsyncScope();
-        var importer = scope.ServiceProvider.GetRequiredService<IResourceImporter>();
 
         ImportReport report;
         var csv = File.OpenRead(csvPath);
         await using (csv.ConfigureAwait(false))
         {
-            report = await importer.ImportAsync(csv, new FolderFileSource(filesFolder), options);
+            report = kind == ImportKind.Resources
+                ? await scope.ServiceProvider.GetRequiredService<IResourceImporter>()
+                    .ImportAsync(csv, new FolderFileSource(filesFolder), options)
+                : await scope.ServiceProvider.GetRequiredService<IQuestionImporter>()
+                    .ImportAsync(csv, options);
         }
 
         return Print(report, options);
     }
 
-    private static int Print(ImportReport report, ResourceImportOptions options)
+    private static int Print(ImportReport report, ImportOptions options)
     {
         if (report.FileError is not null)
         {
@@ -127,7 +155,7 @@ internal static class ImportResourcesCommand
         _ => "skipped",
     };
 
-    private static bool TryParse(string[] args, out string csvPath, out string? filesFolder, out ResourceImportOptions options)
+    private static bool TryParse(ImportKind kind, string[] args, out string csvPath, out string? filesFolder, out ImportOptions options)
     {
         csvPath = string.Empty;
         filesFolder = null;
@@ -144,7 +172,7 @@ internal static class ImportResourcesCommand
                 case "--update":
                     update = true;
                     break;
-                case "--files" when i + 1 < args.Length:
+                case "--files" when kind == ImportKind.Resources && i + 1 < args.Length:
                     filesFolder = args[++i];
                     break;
                 case var arg when !arg.StartsWith("--", StringComparison.Ordinal) && csvPath.Length == 0:
@@ -156,7 +184,7 @@ internal static class ImportResourcesCommand
             }
         }
 
-        options = new ResourceImportOptions(dryRun, update ? ExistingResourceMode.Update : ExistingResourceMode.Skip);
+        options = new ImportOptions(dryRun, update ? ExistingRowMode.Update : ExistingRowMode.Skip);
         return csvPath.Length > 0;
     }
 }

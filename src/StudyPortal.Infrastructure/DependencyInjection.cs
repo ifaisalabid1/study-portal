@@ -77,6 +77,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IRedirectQueries, RedirectQueries>();
         builder.Services.AddScoped<ISitemapQueries, SitemapQueries>();
         builder.Services.AddScoped<IResourceImporter, ResourceImporter>();
+        builder.Services.AddScoped<IQuestionImporter, QuestionImporter>();
 
         return builder;
     }
