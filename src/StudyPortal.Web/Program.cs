@@ -36,6 +36,12 @@ if (args is ["create-admin", var adminEmail])
     return;
 }
 
+if (args is ["import-resources", .. var importArgs])
+{
+    Environment.ExitCode = await ImportResourcesCommand.RunAsync(app.Services, importArgs);
+    return;
+}
+
 if (args is ["rebuild-search"])
 {
     Environment.ExitCode = await RebuildSearchCommand.RunAsync(app.Services);

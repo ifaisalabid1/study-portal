@@ -14,6 +14,7 @@
     <PackageReference Include="HtmlSanitizer" />
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="PDFtoImage" />
+    <PackageReference Include="CsvHelper" />
   </ItemGroup>
 
 </Project>

@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Microsoft.AspNetCore.Mvc.Rendering;
 
+using StudyPortal.Application.Content;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Domain.Taxonomy;
 
@@ -26,10 +27,7 @@ public static class AdminSelectLists
     }
 
     public static IReadOnlyList<SelectListItem> Languages { get; } =
-    [
-        new("English", "en"),
-        new("Hindi", "hi"),
-    ];
+        [.. ResourceLanguages.All.Select(language => new SelectListItem(language.Name, language.Code))];
 
     private static List<SelectListItem> Build(TaxonomySnapshot tree, Func<CategoryNode, bool> include)
     {
