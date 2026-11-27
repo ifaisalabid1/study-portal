@@ -16,6 +16,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddCloudflareForwardedHeaders();
 builder.Services.AddRateLimits();
+builder.Services.AddPublicPageCache();
 
 // Generated links (asp-page, Url.Page) are lowercase, matching the canonical-URL rule.
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
@@ -23,6 +24,8 @@ builder.Services.AddRazorPages(options =>
 {
     // Everything under Pages/Admin needs a 2FA session. Login and 2FA setup live in Pages/Account.
     options.Conventions.AuthorizeFolder("/Admin", AuthPolicies.Admin);
+    // Any admin post may change public content: clear the public page cache afterwards.
+    options.Conventions.AddFolderApplicationModelConvention("/Admin", model => model.Filters.Add(new EvictPublicPagesFilter()));
 });
 
 var app = builder.Build();
@@ -56,8 +59,9 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseOutputCache(); // after authentication: never serve a cached page to a request it doesn't fit
 
-app.MapStaticAssets();
+app.MapStaticAssets().WithImmutableViteChunks();
 app.MapRazorPages().WithStaticAssets();
 app.MapSeoEndpoints(); // robots.txt and sitemaps
 app.MapLocalFileStorage(); // development uploads at /files; a no-op with R2

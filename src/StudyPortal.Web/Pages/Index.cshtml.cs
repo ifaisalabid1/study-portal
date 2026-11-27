@@ -1,8 +1,12 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.OutputCaching;
+
 using StudyPortal.Application.Taxonomy;
+using StudyPortal.Web.Http;
 
 namespace StudyPortal.Web.Pages;
 
+[OutputCache(PolicyName = PublicPageCache.PolicyName)]
 public sealed class IndexModel(ITaxonomyProvider taxonomy) : PageModel
 {
     public IReadOnlyList<CategoryNode> Boards { get; private set; } = [];

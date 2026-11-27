@@ -3,6 +3,7 @@ using System.Text;
 using System.Xml;
 
 using StudyPortal.Application.Seo;
+using StudyPortal.Web.Http;
 
 namespace StudyPortal.Web.Seo;
 
@@ -20,10 +21,10 @@ public static class SeoEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        app.MapGet("/robots.txt", Robots);
-        app.MapGet("/sitemap.xml", SitemapIndexAsync);
-        app.MapGet("/sitemap-pages.xml", PagesSitemapAsync);
-        app.MapGet("/sitemap-resources-{file:int}.xml", ResourcesSitemapAsync);
+        app.MapGet("/robots.txt", Robots).CacheOutput(PublicPageCache.PolicyName);
+        app.MapGet("/sitemap.xml", SitemapIndexAsync).CacheOutput(PublicPageCache.PolicyName);
+        app.MapGet("/sitemap-pages.xml", PagesSitemapAsync).CacheOutput(PublicPageCache.PolicyName);
+        app.MapGet("/sitemap-resources-{file:int}.xml", ResourcesSitemapAsync).CacheOutput(PublicPageCache.PolicyName);
         return app;
     }
 

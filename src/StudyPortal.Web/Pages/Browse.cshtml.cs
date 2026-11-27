@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.OutputCaching;
 
 using StudyPortal.Application.Common;
 using StudyPortal.Application.Content;
@@ -8,10 +9,12 @@ using StudyPortal.Application.Routing;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Domain.Taxonomy;
 using StudyPortal.Web.Pages.Browse;
+using StudyPortal.Web.Http;
 
 namespace StudyPortal.Web.Pages;
 
 /// <summary>Every public content URL lands here; <see cref="PageResolver"/> decides what it is.</summary>
+[OutputCache(PolicyName = PublicPageCache.PolicyName)]
 public sealed class BrowseModel(
     PageResolver resolver, ITaxonomyProvider taxonomy, IContentQueries content, IQuestionQueries questions) : PageModel
 {
