@@ -51,6 +51,12 @@ if (args is ["import-questions", .. var questionArgs])
     return;
 }
 
+if (args is ["seed-demo"])
+{
+    Environment.ExitCode = await SeedDemoCommand.RunAsync(app.Services);
+    return;
+}
+
 if (args is ["rebuild-search"])
 {
     Environment.ExitCode = await RebuildSearchCommand.RunAsync(app.Services);
