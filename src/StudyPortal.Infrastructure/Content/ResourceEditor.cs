@@ -9,6 +9,7 @@ using StudyPortal.Domain.Content;
 using StudyPortal.Domain.Taxonomy;
 using StudyPortal.Infrastructure.Persistence;
 using StudyPortal.Infrastructure.Routing;
+using StudyPortal.Infrastructure.Search;
 
 namespace StudyPortal.Infrastructure.Content;
 
@@ -17,6 +18,7 @@ internal sealed class ResourceEditor(
     ITaxonomyProvider taxonomy,
     IRichTextSanitizer sanitizer,
     RedirectWriter redirects,
+    SearchIndexWriter search,
     TimeProvider clock) : IResourceEditor
 {
     private const int SqliteConstraintUnique = 2067;
@@ -33,6 +35,7 @@ internal sealed class ResourceEditor(
         var created = Resource.Create(category, type, resource.Title, slug);
         db.Resources.Add(created);
 
+        // New resources are drafts, so there is nothing to index yet.
         await SaveAsync(cancellationToken).ConfigureAwait(false);
         return created.Id;
     }
@@ -73,7 +76,7 @@ internal sealed class ResourceEditor(
             await redirects.MoveAsync(oldPath, newPath, wasPublic, cancellationToken).ConfigureAwait(false);
         }
 
-        await SaveAsync(cancellationToken).ConfigureAwait(false);
+        await SaveAndIndexAsync(resource.Id, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SetStatusAsync(int id, ContentStatus status, CancellationToken cancellationToken = default)
@@ -108,7 +111,7 @@ internal sealed class ResourceEditor(
                 throw new ArgumentOutOfRangeException(nameof(status), status, null);
         }
 
-        await SaveAsync(cancellationToken).ConfigureAwait(false);
+        await SaveAndIndexAsync(resource.Id, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Files are loaded too: the publish rules count them.</summary>
@@ -141,6 +144,18 @@ internal sealed class ResourceEditor(
         if (taken)
         {
             throw new DomainException($"Another resource of this type in this category already uses the slug '{slug}'.");
+        }
+    }
+
+    /// <summary>Saves and refreshes the search row in one transaction, so search never disagrees with the page.</summary>
+    private async Task SaveAndIndexAsync(int resourceId, CancellationToken cancellationToken)
+    {
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            await SaveAsync(cancellationToken).ConfigureAwait(false);
+            await search.IndexResourceAsync(resourceId, cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 

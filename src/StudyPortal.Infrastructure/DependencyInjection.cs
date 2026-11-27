@@ -9,6 +9,7 @@ using StudyPortal.Application.Common;
 using StudyPortal.Application.Content;
 using StudyPortal.Application.Questions;
 using StudyPortal.Application.Routing;
+using StudyPortal.Application.Search;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Infrastructure.Content;
 using StudyPortal.Infrastructure.Files;
@@ -18,6 +19,7 @@ using StudyPortal.Infrastructure.Persistence.Interceptors;
 using StudyPortal.Infrastructure.Persistence.Seeding;
 using StudyPortal.Infrastructure.Questions;
 using StudyPortal.Infrastructure.Routing;
+using StudyPortal.Infrastructure.Search;
 using StudyPortal.Infrastructure.Taxonomy;
 
 namespace StudyPortal.Infrastructure;
@@ -56,6 +58,8 @@ public static class DependencyInjection
         builder.Services.AddSingleton<ITaxonomyProvider, TaxonomyProvider>();
         builder.Services.AddScoped<ICategoryEditor, CategoryEditor>();
         builder.Services.AddScoped<RedirectWriter>();
+        builder.Services.AddScoped<SearchIndexWriter>();
+        builder.Services.AddScoped<ISearchIndexer>(sp => sp.GetRequiredService<SearchIndexWriter>());
         builder.Services.AddSingleton<IRichTextSanitizer, RichTextSanitizer>();
         builder.Services.AddScoped<IResourceEditor, ResourceEditor>();
         builder.Services.AddScoped<IResourceAdminQueries, ResourceAdminQueries>();

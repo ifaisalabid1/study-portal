@@ -7,11 +7,16 @@ using StudyPortal.Domain.Common;
 using StudyPortal.Domain.Taxonomy;
 using StudyPortal.Infrastructure.Persistence;
 using StudyPortal.Infrastructure.Routing;
+using StudyPortal.Infrastructure.Search;
 
 namespace StudyPortal.Infrastructure.Taxonomy;
 
 internal sealed class CategoryEditor(
-    AppDbContext db, ITaxonomyProvider taxonomy, IRichTextSanitizer sanitizer, RedirectWriter redirects) : ICategoryEditor
+    AppDbContext db,
+    ITaxonomyProvider taxonomy,
+    IRichTextSanitizer sanitizer,
+    RedirectWriter redirects,
+    SearchIndexWriter search) : ICategoryEditor
 {
     private const int SqliteConstraintUnique = 2067;
 
@@ -56,7 +61,7 @@ internal sealed class CategoryEditor(
             db.Categories.Add(created);
         }
 
-        await SaveAsync(cancellationToken).ConfigureAwait(false);
+        await SaveAsync(cancellationToken, reindex: created).ConfigureAwait(false);
         return created.Id;
     }
 
@@ -70,6 +75,7 @@ internal sealed class CategoryEditor(
             .SingleOrDefaultAsync(c => c.Id == changes.Id, cancellationToken)
             .ConfigureAwait(false) ?? throw NotFound(changes.Id);
 
+        var oldName = category.Name;
         category.Rename(changes.Name);
         category.UpdateContent(sanitizer.Sanitize(changes.IntroHtml), changes.SeoTitle, changes.SeoDescription);
 
@@ -79,7 +85,8 @@ internal sealed class CategoryEditor(
             await ChangeSlugAsync(category, newSlug, cancellationToken).ConfigureAwait(false);
         }
 
-        await SaveAsync(cancellationToken).ConfigureAwait(false);
+        // A new name is part of every row below (as context); a slug change needs nothing (URLs are built at query time).
+        await SaveAsync(cancellationToken, reindex: category, withSubtree: category.Name != oldName).ConfigureAwait(false);
     }
 
     public async Task SetPublishedAsync(int id, bool published, CancellationToken cancellationToken = default)
@@ -184,17 +191,31 @@ internal sealed class CategoryEditor(
         await db.Categories.SingleOrDefaultAsync(c => c.Id == id, cancellationToken).ConfigureAwait(false)
         ?? throw NotFound(id);
 
-    /// <summary>Saves, then drops the cached snapshot so the next request sees the change.</summary>
-    private async Task SaveAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Saves and, for <paramref name="reindex"/>, refreshes its search rows in the same transaction.
+    /// The cached snapshot is dropped only after the commit, so a request in between can't cache the old tree again.
+    /// </summary>
+    private async Task SaveAsync(CancellationToken cancellationToken, Category? reindex = null, bool withSubtree = false)
     {
-        try
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
         {
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteConstraintUnique })
-        {
-            // Lost a race with another save: the pre-checks passed but the unique index didn't.
-            throw new DomainException("Another category already uses this URL. Reload the page and try again.", ex);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteConstraintUnique })
+            {
+                // Lost a race with another save: the pre-checks passed but the unique index didn't.
+                throw new DomainException("Another category already uses this URL. Reload the page and try again.", ex);
+            }
+
+            if (reindex is not null)
+            {
+                await search.IndexCategoryAsync(reindex.Id, withSubtree, cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         taxonomy.Invalidate();

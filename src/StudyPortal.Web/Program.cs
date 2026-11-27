@@ -30,6 +30,12 @@ if (args is ["create-admin", var adminEmail])
     return;
 }
 
+if (args is ["rebuild-search"])
+{
+    Environment.ExitCode = await RebuildSearchCommand.RunAsync(app.Services);
+    return;
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error/500");

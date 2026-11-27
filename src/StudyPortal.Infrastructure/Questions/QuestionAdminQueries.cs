@@ -1,16 +1,14 @@
-using System.Net;
-using System.Text.RegularExpressions;
-
 using Microsoft.EntityFrameworkCore;
 
 using StudyPortal.Application.Common;
 using StudyPortal.Application.Questions;
 using StudyPortal.Application.Taxonomy;
+using StudyPortal.Infrastructure.Content;
 using StudyPortal.Infrastructure.Persistence;
 
 namespace StudyPortal.Infrastructure.Questions;
 
-internal sealed partial class QuestionAdminQueries(AppDbContext db, ITaxonomyProvider taxonomy) : IQuestionAdminQueries
+internal sealed class QuestionAdminQueries(AppDbContext db, ITaxonomyProvider taxonomy) : IQuestionAdminQueries
 {
     private const int MaxPageSize = 100;
     private const int PreviewLength = 140;
@@ -87,14 +85,7 @@ internal sealed partial class QuestionAdminQueries(AppDbContext db, ITaxonomyPro
     /// <summary>"&lt;p&gt;Which gas &lt;em&gt;is&lt;/em&gt; …" → "Which gas is …", at most <see cref="PreviewLength"/> characters.</summary>
     private static string ToPreview(string html)
     {
-        var text = WebUtility.HtmlDecode(Tags().Replace(html, " "));
-        text = Whitespace().Replace(text, " ").Trim();
+        var text = HtmlText.ToPlainText(html);
         return text.Length <= PreviewLength ? text : string.Concat(text.AsSpan(0, PreviewLength - 1).TrimEnd(), "…");
     }
-
-    [GeneratedRegex("<[^>]*>")]
-    private static partial Regex Tags();
-
-    [GeneratedRegex(@"\s+")]
-    private static partial Regex Whitespace();
 }
