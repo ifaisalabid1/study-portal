@@ -32,6 +32,10 @@ public sealed record ResourceForEdit(
     DateTime? PublishedAt,
     int FileCount);
 
+/// <param name="Url">Where the stored PDF can be opened.</param>
+/// <param name="PageCount">Null until the background job has processed the file.</param>
+public sealed record ResourceFileRow(int Id, string FileName, long SizeBytes, int? PageCount, string Url);
+
 /// <summary>Admin reads: every status, unlike <see cref="IContentQueries"/>.</summary>
 public interface IResourceAdminQueries
 {
@@ -39,4 +43,7 @@ public interface IResourceAdminQueries
         ResourceFilter filter, int page, int pageSize, CancellationToken cancellationToken = default);
 
     Task<ResourceForEdit?> GetAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>The resource's files in download order.</summary>
+    Task<IReadOnlyList<ResourceFileRow>> GetFilesAsync(int resourceId, CancellationToken cancellationToken = default);
 }

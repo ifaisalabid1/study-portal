@@ -148,6 +148,31 @@ public sealed class Resource : AuditableEntity
         _files.Remove(file);
     }
 
+    /// <summary>Swaps the file with its neighbour in download order. Does nothing at either end.</summary>
+    public void MoveFile(int fileId, bool up)
+    {
+        var ordered = _files.OrderBy(f => f.SortOrder).ThenBy(f => f.Id).ToList();
+        var index = ordered.FindIndex(f => f.Id == fileId);
+        if (index < 0)
+        {
+            throw new DomainException($"File {fileId} is not attached to this resource.");
+        }
+
+        var other = up ? index - 1 : index + 1;
+        if (other < 0 || other >= ordered.Count)
+        {
+            return;
+        }
+
+        (ordered[index], ordered[other]) = (ordered[other], ordered[index]);
+
+        // Renumber 0..n-1 so gaps left by removed files don't matter. Unchanged rows aren't saved.
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            ordered[i].SetSortOrder(i);
+        }
+    }
+
     public void Publish(DateTime utcNow)
     {
         if (IntroHtml is null)

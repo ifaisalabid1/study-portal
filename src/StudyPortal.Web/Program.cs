@@ -1,6 +1,7 @@
 using StudyPortal.Application;
 using StudyPortal.Application.Common;
 using StudyPortal.Infrastructure;
+using StudyPortal.Infrastructure.Files;
 using StudyPortal.Web.Auth;
 using StudyPortal.Web.Cli;
 using StudyPortal.Web.Http;
@@ -43,5 +44,6 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
+app.MapLocalFileStorage(); // development uploads at /files; a no-op with R2
 
 await app.RunAsync();

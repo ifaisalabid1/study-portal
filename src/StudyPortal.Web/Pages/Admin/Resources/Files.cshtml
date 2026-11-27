@@ -1,0 +1,82 @@
+@page "{id:int}"
+@model StudyPortal.Web.Pages.Admin.Resources.FilesModel
+@using StudyPortal.Application.Content
+@using StudyPortal.Application.Taxonomy
+@{
+    ViewData["Title"] = $"Files of {Model.Resource.Title}";
+}
+
+<div class="breadcrumbs text-sm">
+    <ul>
+        <li><a asp-page="Index">Resources</a></li>
+        <li><a asp-page="Edit" asp-route-id="@Model.Resource.Id">@Model.Resource.Title</a></li>
+        <li>Files</li>
+    </ul>
+</div>
+
+@if (Model.StatusMessage is { } message)
+{
+    <div role="status" class="alert alert-success mt-2">@message</div>
+}
+@if (Model.ErrorMessage is { } error)
+{
+    <div role="alert" class="alert alert-error mt-2">@error</div>
+}
+
+<form method="post" asp-page-handler="Upload" enctype="multipart/form-data"
+      class="mt-4 flex flex-wrap items-end gap-2 rounded-box bg-base-100 p-4 shadow">
+    <fieldset class="fieldset grow">
+        <legend class="fieldset-legend">Add PDFs</legend>
+        <input type="file" name="uploads" accept=".pdf,application/pdf" multiple required class="file-input w-full">
+        <p class="label">Up to @ResourceFileRules.MaxSizeMegabytes MB each and @(FilesModel.MaxRequestBytes / 1_000_000) MB per upload.</p>
+    </fieldset>
+    <button type="submit" class="btn btn-primary">Upload</button>
+</form>
+
+@if (Model.Files.Count == 0)
+{
+    <p class="mt-4 opacity-70">No files yet. A resource can be published with files instead of body text.</p>
+}
+else
+{
+    <div class="mt-4 overflow-x-auto rounded-box bg-base-100 shadow">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th class="text-right">Size</th>
+                    <th class="text-right">Pages</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Files.Count; i++)
+                {
+                    var file = Model.Files[i];
+                    <tr>
+                        <td><a href="@file.Url" target="_blank" rel="noopener" class="link link-hover font-medium">@file.FileName</a></td>
+                        <td class="text-right tabular-nums">@((file.SizeBytes / 1024d / 1024d).ToString("0.0")) MB</td>
+                        <td class="text-right tabular-nums">@(file.PageCount?.ToString() ?? "…")</td>
+                        <td>
+                            <div class="flex justify-end gap-1">
+                                <form method="post" asp-page-handler="Move" asp-route-fileId="@file.Id" asp-route-direction="@MoveDirection.Up">
+                                    <button type="submit" class="btn btn-ghost btn-xs" disabled="@(i == 0)" aria-label="Move @file.FileName up">↑</button>
+                                </form>
+                                <form method="post" asp-page-handler="Move" asp-route-fileId="@file.Id" asp-route-direction="@MoveDirection.Down">
+                                    <button type="submit" class="btn btn-ghost btn-xs" disabled="@(i == Model.Files.Count - 1)" aria-label="Move @file.FileName down">↓</button>
+                                </form>
+                                <form method="post" asp-page-handler="Remove" asp-route-fileId="@file.Id">
+                                    <button type="submit" class="btn btn-error btn-outline btn-xs">Remove</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<div class="mt-4 flex justify-end">
+    <a asp-page="Edit" asp-route-id="@Model.Resource.Id" class="btn btn-ghost">Back to the resource</a>
+</div>

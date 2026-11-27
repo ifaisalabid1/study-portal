@@ -10,6 +10,7 @@ using StudyPortal.Application.Content;
 using StudyPortal.Application.Routing;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Infrastructure.Content;
+using StudyPortal.Infrastructure.Files;
 using StudyPortal.Infrastructure.Identity;
 using StudyPortal.Infrastructure.Persistence;
 using StudyPortal.Infrastructure.Persistence.Interceptors;
@@ -56,6 +57,8 @@ public static class DependencyInjection
         builder.Services.AddSingleton<IRichTextSanitizer, RichTextSanitizer>();
         builder.Services.AddScoped<IResourceEditor, ResourceEditor>();
         builder.Services.AddScoped<IResourceAdminQueries, ResourceAdminQueries>();
+        builder.AddFileStorage();
+        builder.Services.AddScoped<IResourceFileEditor, ResourceFileEditor>();
         builder.Services.AddScoped<IContentQueries, ContentQueries>();
         builder.Services.AddScoped<IRedirectQueries, RedirectQueries>();
 

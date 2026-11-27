@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 
 using StudyPortal.Application.Common;
 using StudyPortal.Application.Content;
+using StudyPortal.Application.Files;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Infrastructure.Persistence;
 
 namespace StudyPortal.Infrastructure.Content;
 
-internal sealed class ResourceAdminQueries(AppDbContext db, ITaxonomyProvider taxonomy) : IResourceAdminQueries
+internal sealed class ResourceAdminQueries(AppDbContext db, ITaxonomyProvider taxonomy, IFileStorage storage) : IResourceAdminQueries
 {
     private const int MaxPageSize = 100;
 
@@ -82,4 +83,18 @@ internal sealed class ResourceAdminQueries(AppDbContext db, ITaxonomyProvider ta
                 r.PublishedAt,
                 r.Files.Count))
             .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ResourceFileRow>> GetFilesAsync(int resourceId, CancellationToken cancellationToken = default)
+    {
+        var files = await db.ResourceFiles
+            .AsNoTracking()
+            .Where(f => f.ResourceId == resourceId)
+            .OrderBy(f => f.SortOrder)
+            .ThenBy(f => f.Id)
+            .Select(f => new { f.Id, f.FileName, f.SizeBytes, f.PageCount, f.StorageKey })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return files.ConvertAll(f => new ResourceFileRow(f.Id, f.FileName, f.SizeBytes, f.PageCount, storage.GetPublicUrl(f.StorageKey)));
+    }
 }
