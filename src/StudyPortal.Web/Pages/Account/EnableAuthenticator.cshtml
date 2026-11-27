@@ -1,0 +1,42 @@
+@page "/admin/setup-2fa"
+@model StudyPortal.Web.Pages.Account.EnableAuthenticatorModel
+@{
+    ViewData["Title"] = "Set up two-factor authentication";
+}
+
+<div class="card mx-auto mt-6 max-w-lg bg-base-100 shadow">
+    <div class="card-body gap-4">
+        @if (Model.RecoveryCodes is { } codes)
+        {
+            <h1 class="card-title">Two-factor authentication is on</h1>
+            <partial name="~/Pages/Account/_RecoveryCodes.cshtml" model="codes" />
+            <a href="/admin" class="btn btn-primary mt-2">I've saved them, continue</a>
+        }
+        else
+        {
+            <h1 class="card-title">Set up two-factor authentication</h1>
+            <p class="text-sm opacity-70">Admin accounts need an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Aegis…).</p>
+
+            <ol class="list-decimal space-y-3 pl-5 text-sm">
+                <li>Scan this QR code with the app:
+                    @* Generated on the server from our own data, so it's safe to output as markup. *@
+                    <div class="mt-2 w-48 rounded bg-white p-2">@Html.Raw(Model.QrCodeSvg)</div>
+                </li>
+                <li>Or type this key: <kbd class="kbd kbd-sm font-mono">@Model.SharedKey</kbd></li>
+                <li>Enter the 6-digit code the app shows:</li>
+            </ol>
+
+            @if (Model.ErrorMessage is { } error)
+            {
+                <div role="alert" class="alert alert-error">@error</div>
+            }
+
+            <form method="post" class="flex flex-col gap-2">
+                <input asp-for="Code" class="input w-full text-center font-mono text-xl tracking-widest"
+                       inputmode="numeric" autocomplete="one-time-code" placeholder="123456" autofocus>
+                <span asp-validation-for="Code" class="text-sm text-error"></span>
+                <button type="submit" class="btn btn-primary">Verify and turn on</button>
+            </form>
+        }
+    </div>
+</div>

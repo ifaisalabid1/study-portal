@@ -15,6 +15,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
 
   <!-- Friendly reminder when the Vite output is missing (fresh clone, CI forgot the frontend step). -->

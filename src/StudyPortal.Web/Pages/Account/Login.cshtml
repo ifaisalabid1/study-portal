@@ -1,0 +1,30 @@
+@page "/admin/login"
+@model StudyPortal.Web.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<div class="card mx-auto mt-10 max-w-sm bg-base-100 shadow">
+    <form method="post" class="card-body gap-4">
+        <h1 class="card-title">Sign in</h1>
+
+        @if (Model.ErrorMessage is { } error)
+        {
+            <div role="alert" class="alert alert-error">@error</div>
+        }
+
+        <label class="floating-label">
+            <span>Email</span>
+            <input asp-for="Input.Email" class="input w-full" autocomplete="username" placeholder="Email" autofocus>
+        </label>
+        <span asp-validation-for="Input.Email" class="text-sm text-error"></span>
+
+        <label class="floating-label">
+            <span>Password</span>
+            <input asp-for="Input.Password" class="input w-full" autocomplete="current-password" placeholder="Password">
+        </label>
+        <span asp-validation-for="Input.Password" class="text-sm text-error"></span>
+
+        <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+</div>

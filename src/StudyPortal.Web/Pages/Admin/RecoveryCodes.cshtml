@@ -1,0 +1,23 @@
+@page "/admin/recovery-codes"
+@model StudyPortal.Web.Pages.Admin.RecoveryCodesModel
+@{
+    ViewData["Title"] = "Recovery codes";
+}
+
+<div class="card mx-auto mt-6 max-w-lg bg-base-100 shadow">
+    <div class="card-body gap-4">
+        <h1 class="card-title">Recovery codes</h1>
+        @if (Model.Codes is { } codes)
+        {
+            <partial name="~/Pages/Account/_RecoveryCodes.cshtml" model="codes" />
+            <a href="/admin" class="btn btn-primary mt-2">Done</a>
+        }
+        else
+        {
+            <p class="text-sm opacity-70">Generating new codes makes all your old ones stop working.</p>
+            <form method="post">
+                <button type="submit" class="btn btn-warning">Generate new recovery codes</button>
+            </form>
+        }
+    </div>
+</div>

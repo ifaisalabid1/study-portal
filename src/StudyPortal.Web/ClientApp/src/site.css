@@ -3,6 +3,9 @@
 
 /* Razor files live outside ClientApp, so tell Tailwind where to look for class names. */
 @source "../../Pages";
+@source not "../../Pages/Admin";
+@source not "../../Pages/Account";
+@source not "../../Pages/Shared/_AdminLayout.cshtml";
 
 @theme {
     --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;

@@ -1,0 +1,24 @@
+@page "/admin/login/2fa"
+@model StudyPortal.Web.Pages.Account.LoginWith2faModel
+@{
+    ViewData["Title"] = "Two-factor sign in";
+}
+
+<div class="card mx-auto mt-10 max-w-sm bg-base-100 shadow">
+    <form method="post" class="card-body gap-4">
+        <h1 class="card-title">Enter your code</h1>
+        <p class="text-sm opacity-70">Open your authenticator app and enter the 6-digit code for StudyPortal.</p>
+
+        @if (Model.ErrorMessage is { } error)
+        {
+            <div role="alert" class="alert alert-error">@error</div>
+        }
+
+        <input asp-for="Code" class="input w-full text-center font-mono text-xl tracking-widest"
+               inputmode="numeric" autocomplete="one-time-code" placeholder="123456" autofocus>
+        <span asp-validation-for="Code" class="text-sm text-error"></span>
+
+        <button type="submit" class="btn btn-primary">Verify</button>
+        <a asp-page="LoginWithRecoveryCode" asp-route-returnUrl="@HttpContext.Request.Query["returnUrl"]" class="link text-sm">Lost your phone? Use a recovery code</a>
+    </form>
+</div>

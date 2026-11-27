@@ -1,2 +1,3 @@
 minimumReleaseAgeExclude:
   - vite@8.4.0
+  - daisyui@5.8.3

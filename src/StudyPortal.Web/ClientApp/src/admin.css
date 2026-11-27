@@ -1,0 +1,9 @@
+/* source(none): only scan the admin pages, so public classes don't bloat this file (and vice versa). */
+@import "tailwindcss" source(none);
+@plugin "daisyui" {
+    themes: light --default;
+}
+
+@source "../../Pages/Admin";
+@source "../../Pages/Account";
+@source "../../Pages/Shared/_AdminLayout.cshtml";

@@ -1,0 +1,31 @@
+@page
+@model StudyPortal.Web.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h1 class="text-2xl font-bold">Dashboard</h1>
+
+@if (Model.RecoveryCodesLeft <= 3)
+{
+    <div role="alert" class="alert alert-warning mt-4">
+        <span>Only @Model.RecoveryCodesLeft recovery codes left.</span>
+        <a asp-page="RecoveryCodes" class="btn btn-sm">Generate new codes</a>
+    </div>
+}
+
+<div class="mt-6 grid gap-4 sm:grid-cols-2">
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Content</h2>
+            <p class="text-sm opacity-70">Taxonomy and resource editors arrive in Step 7.</p>
+        </div>
+    </div>
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            <h2 class="card-title">Security</h2>
+            <p class="text-sm opacity-70">@Model.RecoveryCodesLeft recovery codes left.</p>
+            <div class="card-actions"><a asp-page="RecoveryCodes" class="btn btn-sm">Recovery codes</a></div>
+        </div>
+    </div>
+</div>

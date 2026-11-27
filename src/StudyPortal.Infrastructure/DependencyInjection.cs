@@ -9,6 +9,7 @@ using StudyPortal.Application.Content;
 using StudyPortal.Application.Routing;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Infrastructure.Content;
+using StudyPortal.Infrastructure.Identity;
 using StudyPortal.Infrastructure.Persistence;
 using StudyPortal.Infrastructure.Persistence.Interceptors;
 using StudyPortal.Infrastructure.Persistence.Seeding;
@@ -45,6 +46,7 @@ public static class DependencyInjection
             }
         });
 
+        builder.AddStaffIdentity();
         builder.Services.AddSingleton<ITaxonomyProvider, TaxonomyProvider>();
         builder.Services.AddScoped<IContentQueries, ContentQueries>();
         builder.Services.AddScoped<IRedirectQueries, RedirectQueries>();

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>@(ViewData["Title"] is string title ? $"{title} | Admin" : "Admin") · StudyPortal</title>
+    <link rel="stylesheet" href="~/dist/admin.css">
+    <script type="module" src="~/dist/admin.js"></script>
+</head>
+<body class="min-h-dvh bg-base-200">
+    <div class="navbar bg-base-100 shadow-sm">
+        <div class="flex-1">
+            <a href="/admin" class="btn btn-ghost text-lg">StudyPortal admin</a>
+        </div>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="flex items-center gap-2">
+                <span class="hidden text-sm opacity-70 sm:inline">@User.Identity.Name</span>
+                <form method="post" asp-page="/Account/Logout">
+                    <button type="submit" class="btn btn-sm">Sign out</button>
+                </form>
+            </div>
+        }
+    </div>
+
+    <main class="mx-auto w-full max-w-5xl p-4">
+        @RenderBody()
+    </main>
+</body>
+</html>

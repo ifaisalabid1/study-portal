@@ -1,0 +1,22 @@
+@page "/admin/login/recovery"
+@model StudyPortal.Web.Pages.Account.LoginWithRecoveryCodeModel
+@{
+    ViewData["Title"] = "Recovery code";
+}
+
+<div class="card mx-auto mt-10 max-w-sm bg-base-100 shadow">
+    <form method="post" class="card-body gap-4">
+        <h1 class="card-title">Use a recovery code</h1>
+        <p class="text-sm opacity-70">Each code works once. Generate new ones after you sign in.</p>
+
+        @if (Model.ErrorMessage is { } error)
+        {
+            <div role="alert" class="alert alert-error">@error</div>
+        }
+
+        <input asp-for="Code" class="input w-full font-mono" autocomplete="off" placeholder="XXXXX-XXXXX" autofocus>
+        <span asp-validation-for="Code" class="text-sm text-error"></span>
+
+        <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+</div>

@@ -21,6 +21,9 @@ importers:
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.0(jiti@2.7.0))
+      daisyui:
+        specifier: 5.8.3
+        version: 5.8.3
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -283,6 +286,9 @@ packages:
     resolution: {integrity: sha512-/Tb/JcjK111nNScGob5MNtsntNM1aCNUDipB/TkwZFhyDrrE47SOx/18wF2bbjgc3ZzCSKW1T5nt5EbFoAz/Vg==}
     engines: {node: '>=4'}
     hasBin: true
+
+  daisyui@5.8.3:
+    resolution: {integrity: sha512-BCMsfKOgxxYWt4tYezGkn9VR/4IUqtnPFRSBvBjavI3n8sfk2t0CE1oGk4yQJSsd5x6beT1oGZt/WUvVeEP40g==}
 
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
@@ -678,6 +684,8 @@ snapshots:
   '@vue/shared@3.5.46': {}
 
   cssesc@3.0.0: {}
+
+  daisyui@5.8.3: {}
 
   detect-libc@2.1.2: {}
 

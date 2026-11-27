@@ -9,6 +9,7 @@ export default defineConfig({
   // No index.html: Razor renders the pages, Vite only bundles the entry points.
   input: {
     site: src("site.js"),
+    admin: src("admin.js"),
   },
   build: {
     outDir: fileURLToPath(new URL("../wwwroot/dist", import.meta.url)),
