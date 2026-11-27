@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 using StudyPortal.Application.Common;
 using StudyPortal.Application.Content;
+using StudyPortal.Application.Questions;
 using StudyPortal.Application.Routing;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Domain.Taxonomy;
@@ -11,9 +12,11 @@ using StudyPortal.Web.Pages.Browse;
 namespace StudyPortal.Web.Pages;
 
 /// <summary>Every public content URL lands here; <see cref="PageResolver"/> decides what it is.</summary>
-public sealed class BrowseModel(PageResolver resolver, ITaxonomyProvider taxonomy, IContentQueries content) : PageModel
+public sealed class BrowseModel(
+    PageResolver resolver, ITaxonomyProvider taxonomy, IContentQueries content, IQuestionQueries questions) : PageModel
 {
     public const int PageSize = 20;
+    public const int McqPageSize = 20;
 
     public string Title { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
@@ -25,10 +28,20 @@ public sealed class BrowseModel(PageResolver resolver, ITaxonomyProvider taxonom
     public CategoryHubView? Hub { get; private set; }
     public ResourceListingView? Listing { get; private set; }
     public ResourceDetailView? Detail { get; private set; }
+    public McqPageView? Mcq { get; private set; }
 
+    /// <summary>True for answer-check URLs (?q=…&amp;a=…): the same content as the canonical page, so keep them out of search.</summary>
+    public bool NoIndex { get; private set; }
+
+    /// <param name="checkQuestion">MCQ pages: the question whose answer is being checked (?q=).</param>
+    /// <param name="answers">MCQ pages: the option ids picked for it (?a=, repeated for multiple answers).</param>
     // "page" is a reserved route value in Razor Pages, so bind the query string explicitly.
     public async Task<IActionResult> OnGetAsync(
-        string? path, [FromQuery(Name = "page")] int pageNumber = 1, CancellationToken cancellationToken = default)
+        string? path,
+        [FromQuery(Name = "page")] int pageNumber = 1,
+        [FromQuery(Name = "q")] int? checkQuestion = null,
+        [FromQuery(Name = "a")] int[]? answers = null,
+        CancellationToken cancellationToken = default)
     {
         if (pageNumber < 1)
         {
@@ -52,6 +65,11 @@ public sealed class BrowseModel(PageResolver resolver, ITaxonomyProvider taxonom
             case PageResolution.ResourcePage p when pageNumber == 1:
                 LoadDetail(tree, p.Category, p.ResourceType, p.Resource);
                 return Page();
+
+            case PageResolution.McqPage p:
+                return await LoadMcqAsync(tree, p.Chapter, pageNumber, checkQuestion, answers ?? [], cancellationToken)
+                    ? Page()
+                    : NotFound();
 
             case PageResolution.Redirect r:
                 return r.Permanent ? RedirectPermanent(r.Location) : Redirect(r.Location);
@@ -77,7 +95,13 @@ public sealed class BrowseModel(PageResolver resolver, ITaxonomyProvider taxonom
                 .ToList()
             : [];
 
-        Hub = new CategoryHubView(category, data.IntroHtml, tree.GetVisibleChildren(category.Id), types);
+        // Practice questions belong to chapters only.
+        var mcqCount = category.Kind == CategoryKind.Chapter
+            ? await questions.CountPublishedAsync(category.Id, cancellationToken)
+            : 0;
+        var mcq = mcqCount > 0 ? new McqLink($"{category.Url}/{PageResolver.McqSegment}", mcqCount) : null;
+
+        Hub = new CategoryHubView(category, data.IntroHtml, tree.GetVisibleChildren(category.Id), types, mcq);
         Breadcrumbs = BuildCrumbs(tree, category);
         CanonicalPath = category.Url;
         Title = category.SeoTitle ?? FullName(Breadcrumbs);
@@ -112,6 +136,46 @@ public sealed class BrowseModel(PageResolver resolver, ITaxonomyProvider taxonom
         Description = $"Download free {name} as PDF. Updated regularly.";
         return true;
     }
+
+    private async Task<bool> LoadMcqAsync(
+            TaxonomySnapshot tree,
+            CategoryNode chapter,
+            int pageNumber,
+            int? checkQuestion,
+            int[] answers,
+            CancellationToken cancellationToken)
+    {
+        var page = await questions.ListPublishedAsync(chapter.Id, pageNumber, McqPageSize, cancellationToken);
+
+        // No questions yet is a thin page: keep it out of search results until it has content.
+        if (page.TotalCount == 0 || pageNumber > page.TotalPages)
+        {
+            return false;
+        }
+
+        // Only a question shown on this page can be checked here.
+        McqCheck? check = null;
+        if (checkQuestion is { } questionId && page.Items.Any(q => q.Id == questionId))
+        {
+            var selected = answers.ToHashSet();
+            var result = selected.Count == 0
+                ? null
+                : await questions.CheckAsync(chapter.Id, questionId, selected, cancellationToken);
+            check = new McqCheck(questionId, selected, result);
+        }
+
+        var url = $"{chapter.Url}/{PageResolver.McqSegment}";
+        Mcq = new McqPageView(chapter, url, page, check);
+
+        Breadcrumbs = [.. BuildCrumbs(tree, chapter), new Crumb("MCQs", url)];
+        CanonicalPath = pageNumber == 1 ? url : $"{url}?page={pageNumber}";
+        NoIndex = checkQuestion is not null;
+        var name = FullName(BuildCrumbs(tree, chapter));
+        Title = pageNumber == 1 ? $"{name} MCQs" : $"{name} MCQs (page {pageNumber})";
+        Description = $"Practise {page.TotalCount} multiple choice questions for {name}, with answers and explanations.";
+        return true;
+    }
+
 
     private void LoadDetail(TaxonomySnapshot tree, CategoryNode category, ResourceTypeNode type, ResourceDetails resource)
     {

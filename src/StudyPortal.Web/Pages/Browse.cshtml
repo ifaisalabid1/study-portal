@@ -4,6 +4,7 @@
     ViewData["Title"] = Model.Title;
     ViewData["Description"] = Model.Description;
     ViewData["Canonical"] = Model.CanonicalPath;
+    ViewData["NoIndex"] = Model.NoIndex;
 }
 
 <partial name="_Breadcrumbs" model="Model.Breadcrumbs" />
@@ -19,4 +20,8 @@ else if (Model.Listing is { } listing)
 else if (Model.Detail is { } detail)
 {
     <partial name="~/Pages/Browse/_ResourceDetail.cshtml" model="detail" />
+}
+else if (Model.Mcq is { } mcq)
+{
+    <partial name="~/Pages/Browse/_McqPage.cshtml" model="mcq" />
 }

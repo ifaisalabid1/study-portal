@@ -10,11 +10,13 @@ namespace StudyPortal.Application.Routing;
 
 /// <summary>
 /// Turns a catch-all URL path into the page it represents.
-/// Order: category → resource listing → resource → stored redirect → 404.
+/// Order: category → chapter MCQs → resource listing → resource → stored redirect → 404.
 /// Costs zero queries for hub pages (taxonomy is in memory) and one query for a resource page.
 /// </summary>
 public sealed class PageResolver(ITaxonomyProvider taxonomy, IContentQueries content, IRedirectQueries redirects)
 {
+    /// <summary>The last URL segment of a chapter's MCQ page. Reserved: never use it as a resource-type slug.</summary>
+    public const string McqSegment = "mcq";
     private const int MaxSegments = 8;
 
     /// <param name="path">The canonical path without leading slash, e.g. "cbse/class-10/science".</param>
@@ -37,14 +39,23 @@ public sealed class PageResolver(ITaxonomyProvider taxonomy, IContentQueries con
             return new PageResolution.CategoryPage(category);
         }
 
-        // 2. /{category}/{type}: a listing of one resource type.
+        // 2. /{chapter}/mcq: the chapter's practice questions. Chapters have no child categories, and no resource
+        //    type may use the slug "mcq", so this can't shadow anything.
+        if (segments.Length >= 2 && segments[^1] == McqSegment
+            && tree.FindByPath(string.Join('/', segments[..^1])) is { Kind: CategoryKind.Chapter } chapter
+            && tree.IsVisible(chapter.Id))
+        {
+            return new PageResolution.McqPage(chapter);
+        }
+
+        // 3. /{category}/{type}: a listing of one resource type.
         if (segments.Length >= 2 && TryGetResourceParent(tree, segments[..^1], out var listingParent)
             && tree.FindResourceType(segments[^1]) is { } listingType)
         {
             return new PageResolution.ResourceListingPage(listingParent, listingType);
         }
 
-        // 3. /{category}/{type}/{slug}: a single resource.
+        // 4. /{category}/{type}/{slug}: a single resource.
         if (segments.Length >= 3 && TryGetResourceParent(tree, segments[..^2], out var resourceParent)
             && tree.FindResourceType(segments[^2]) is { } resourceType)
         {
@@ -58,7 +69,7 @@ public sealed class PageResolver(ITaxonomyProvider taxonomy, IContentQueries con
             }
         }
 
-        // 4. A URL that used to exist.
+        // 5. A URL that used to exist.
         var redirect = await redirects
             .FindAsync(Redirect.NormalizePath(path), cancellationToken)
             .ConfigureAwait(false);

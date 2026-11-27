@@ -9,20 +9,30 @@
     <div class="prose mt-3 max-w-none text-slate-700">@Html.Raw(intro)</div>
 }
 
-@if (Model.Types.Count > 0)
+
+@if (Model.Types.Count > 0 || Model.Mcq is not null)
 {
-    <h2 class="mt-8 text-lg font-semibold">Study material</h2>
-    <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        @foreach (var link in Model.Types)
-        {
-            <li>
-                <a href="@link.Url" class="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-600 hover:bg-brand-50">
-                    <span class="font-semibold">@link.Type.Name</span>
-                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-sm text-slate-600">@link.Count</span>
-                </a>
-            </li>
-        }
-    </ul>
+<h2 class="mt-8 text-lg font-semibold">Study material</h2>
+<ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    @if (Model.Mcq is { } mcq)
+    {
+        <li>
+            <a href="@mcq.Url" class="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-600 hover:bg-brand-50">
+                <span class="font-semibold">Practice MCQs</span>
+                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-sm text-slate-600">@mcq.Count</span>
+            </a>
+        </li>
+    }
+    @foreach (var link in Model.Types)
+    {
+        <li>
+            <a href="@link.Url" class="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-600 hover:bg-brand-50">
+                <span class="font-semibold">@link.Type.Name</span>
+                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-sm text-slate-600">@link.Count</span>
+            </a>
+        </li>
+    }
+</ul>
 }
 
 @if (Model.Children.Count > 0)
@@ -40,7 +50,7 @@
     </ul>
 }
 
-@if (Model.Types.Count == 0 && Model.Children.Count == 0)
+@if (Model.Types.Count == 0 && Model.Children.Count == 0 && Model.Mcq is null)
 {
     <p class="mt-6 text-slate-600">Material for this section is coming soon.</p>
 }

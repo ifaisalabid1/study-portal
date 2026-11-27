@@ -18,6 +18,9 @@ public abstract record PageResolution
     public sealed record ResourcePage(CategoryNode Category, ResourceTypeNode ResourceType, ResourceDetails Resource)
         : PageResolution;
 
+    /// <summary>/…/chapter/mcq: the chapter's practice questions.</summary>
+    public sealed record McqPage(CategoryNode Chapter) : PageResolution;
+
     public sealed record Redirect(string Location, bool Permanent) : PageResolution;
 
     public sealed record Gone : PageResolution;

@@ -63,6 +63,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IResourceFileEditor, ResourceFileEditor>();
         builder.Services.AddScoped<IQuestionEditor, QuestionEditor>();
         builder.Services.AddScoped<IQuestionAdminQueries, QuestionAdminQueries>();
+        builder.Services.AddScoped<IQuestionQueries, QuestionQueries>();
         builder.Services.AddScoped<IContentQueries, ContentQueries>();
         builder.Services.AddScoped<IRedirectQueries, RedirectQueries>();
 
