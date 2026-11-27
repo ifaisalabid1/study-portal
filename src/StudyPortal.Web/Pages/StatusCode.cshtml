@@ -1,0 +1,19 @@
+@page "/error/{code:int}"
+@model StatusCodeModel
+@{
+    var (title, message) = Model.Code switch
+    {
+        410 => ("Page removed", "This page has been removed and won't be coming back."),
+        500 => ("Something went wrong", "Sorry, we hit a problem. Please try again in a minute."),
+        _ => ("Page not found", "We couldn't find that page. It may have moved."),
+    };
+    ViewData["Title"] = title;
+    ViewData["NoIndex"] = true;
+}
+
+<div class="py-12 text-center">
+    <p class="text-5xl font-bold text-brand-700">@Model.Code</p>
+    <h1 class="mt-4 text-2xl font-bold">@title</h1>
+    <p class="mt-2 text-slate-600">@message</p>
+    <a href="/" class="mt-6 inline-block rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">Go to home page</a>
+</div>

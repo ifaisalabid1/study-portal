@@ -1,0 +1,46 @@
+@using StudyPortal.Web.Pages.Browse
+@model ResourceListingView
+
+<h1 class="text-2xl font-bold sm:text-3xl">@Model.Category.Name @Model.Type.Name</h1>
+<p class="mt-1 text-sm text-slate-500">@Model.Results.TotalCount items</p>
+
+<ul class="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+    @foreach (var item in Model.Results.Items)
+    {
+        <li>
+            <a href="@item.Url" class="flex items-center justify-between gap-4 p-4 hover:bg-brand-50">
+                <span class="font-medium text-brand-700">@item.Summary.Title</span>
+                @if (item.Summary.Year is { } year)
+                {
+                    <span class="shrink-0 text-sm text-slate-500">@year</span>
+                }
+            </a>
+        </li>
+    }
+</ul>
+
+@if (Model.Results.TotalPages > 1)
+{
+    var r = Model.Results;
+    string PageUrl(int n) => n == 1 ? Model.Url : $"{Model.Url}?page={n}";
+
+    <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Pagination">
+        @if (r.HasPrevious)
+        {
+            <a href="@PageUrl(r.Page - 1)" rel="prev" class="rounded border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-100">&larr; Previous</a>
+        }
+        else
+        {
+            <span></span>
+        }
+        <span class="text-slate-500">Page @r.Page of @r.TotalPages</span>
+        @if (r.HasNext)
+        {
+            <a href="@PageUrl(r.Page + 1)" rel="next" class="rounded border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-100">Next &rarr;</a>
+        }
+        else
+        {
+            <span></span>
+        }
+    </nav>
+}

@@ -1,0 +1,48 @@
+@using StudyPortal.Web.Pages.Browse
+@model ResourceDetailView
+@{
+    var resource = Model.Resource;
+}
+
+<article>
+    <h1 class="text-2xl font-bold sm:text-3xl">@resource.Title</h1>
+    <p class="mt-1 text-sm text-slate-500">
+        <a href="@Model.ListingUrl" class="text-brand-700 hover:underline">@Model.Category.Name @Model.Type.Name</a>
+        @if (resource.Year is { } year)
+        {
+            <span>&middot; @year</span>
+        }
+        <span>&middot; Updated <time datetime="@resource.UpdatedAt.ToString("yyyy-MM-dd")">@resource.UpdatedAt.ToString("d MMM yyyy")</time></span>
+    </p>
+
+    @* IntroHtml and BodyHtml are sanitised with HtmlSanitizer when an admin saves them (Step 7). *@
+    @if (resource.IntroHtml is { Length: > 0 } intro)
+    {
+        <div class="prose mt-4 max-w-none text-slate-700">@Html.Raw(intro)</div>
+    }
+
+    @if (resource.Files.Count > 0)
+    {
+        <h2 class="mt-8 text-lg font-semibold">Downloads</h2>
+        <ul class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+            @foreach (var file in resource.Files)
+            {
+                <li class="flex items-center justify-between gap-4 p-4">
+                    <span class="font-medium">@file.FileName</span>
+                    <span class="shrink-0 text-sm text-slate-500">
+                        @($"{file.SizeBytes / 1048576.0:0.0} MB")
+                        @if (file.PageCount is { } pages)
+                        {
+                            <text>&middot; @pages pages</text>
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (resource.BodyHtml is { Length: > 0 } body)
+    {
+        <div class="prose mt-8 max-w-none">@Html.Raw(body)</div>
+    }
+</article>

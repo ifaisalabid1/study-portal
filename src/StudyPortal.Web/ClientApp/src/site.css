@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 /* Razor files live outside ClientApp, so tell Tailwind where to look for class names. */
 @source "../../Pages";

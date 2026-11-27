@@ -1,0 +1,22 @@
+@page "/{**path}"
+@model BrowseModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Description"] = Model.Description;
+    ViewData["Canonical"] = Model.CanonicalPath;
+}
+
+<partial name="_Breadcrumbs" model="Model.Breadcrumbs" />
+
+@if (Model.Hub is { } hub)
+{
+    <partial name="~/Pages/Browse/_CategoryHub.cshtml" model="hub" />
+}
+else if (Model.Listing is { } listing)
+{
+    <partial name="~/Pages/Browse/_ResourceListing.cshtml" model="listing" />
+}
+else if (Model.Detail is { } detail)
+{
+    <partial name="~/Pages/Browse/_ResourceDetail.cshtml" model="detail" />
+}
