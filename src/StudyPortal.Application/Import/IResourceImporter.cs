@@ -42,6 +42,11 @@ public sealed record ImportReport(IReadOnlyList<ImportRowResult> Rows, bool Appl
         FileError is null && Rows.All(row => row.Outcome is not (ImportOutcome.Invalid or ImportOutcome.Failed));
 }
 
+/// <param name="Saved">Rows saved so far (created, updated or failed).</param>
+/// <param name="ToSave">Rows that will be saved: every valid row that isn't skipped.</param>
+/// <param name="Row">The row just saved; null for the first report, sent before any row is saved.</param>
+public sealed record ImportProgress(int Saved, int ToSave, ImportRowResult? Row);
+
 /// <summary>Where the PDF files named in the CSV come from: a folder for the CLI, an uploaded zip for a page.</summary>
 public interface IImportFileSource
 {
@@ -66,6 +71,11 @@ public static class ResourceImportFormat
 /// </summary>
 public interface IResourceImporter
 {
+    /// <param name="progress">Told the row count once validation passes, then after every saved row.</param>
     Task<ImportReport> ImportAsync(
-        Stream csv, IImportFileSource files, ResourceImportOptions options, CancellationToken cancellationToken = default);
+        Stream csv,
+        IImportFileSource files,
+        ResourceImportOptions options,
+        IProgress<ImportProgress>? progress = null,
+        CancellationToken cancellationToken = default);
 }

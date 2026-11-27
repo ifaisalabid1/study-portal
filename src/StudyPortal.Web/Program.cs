@@ -5,6 +5,7 @@ using StudyPortal.Infrastructure.Files;
 using StudyPortal.Web.Auth;
 using StudyPortal.Web.Cli;
 using StudyPortal.Web.Http;
+using StudyPortal.Web.Import;
 using StudyPortal.Web.Seo;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +18,7 @@ builder.Services.AddSingleton<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddCloudflareForwardedHeaders();
 builder.Services.AddRateLimits();
 builder.Services.AddPublicPageCache();
+builder.Services.AddResourceImport(); // /admin/import: staged uploads and the background import worker
 
 // Generated links (asp-page, Url.Page) are lowercase, matching the canonical-URL rule.
 builder.Services.AddRouting(options => options.LowercaseUrls = true);

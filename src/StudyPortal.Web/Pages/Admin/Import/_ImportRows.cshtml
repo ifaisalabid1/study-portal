@@ -1,0 +1,38 @@
+@model StudyPortal.Web.Pages.Admin.Import.ImportRowsView
+@using StudyPortal.Application.Import
+@using StudyPortal.Web.Pages.Admin.Import
+
+<div class="mt-4 overflow-x-auto rounded-box bg-base-100 shadow">
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th class="text-right">Row</th>
+                <th>Outcome</th>
+                <th>URL</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                var (label, badge) = ImportRowsView.Describe(row.Outcome, Model.Applied);
+                var problem = row.Outcome is ImportOutcome.Invalid or ImportOutcome.Failed;
+                <tr class="@(problem ? "bg-error/10" : null)">
+                    <td class="text-right tabular-nums">@row.Row</td>
+                    <td><span class="badge badge-sm whitespace-nowrap @badge">@label</span></td>
+                    <td class="font-mono text-xs break-all">
+                        @if (Model.Applied && row.Outcome is ImportOutcome.Created or ImportOutcome.Updated)
+                        {
+                            <a href="/@row.Path" target="_blank" rel="noopener" class="link link-hover">/@row.Path</a>
+                        }
+                        else
+                        {
+                            @("/" + row.Path)
+                        }
+                    </td>
+                    <td class="@(problem ? "text-error" : "opacity-70")">@row.Message</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

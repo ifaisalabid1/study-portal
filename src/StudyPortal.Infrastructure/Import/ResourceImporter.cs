@@ -26,7 +26,11 @@ internal sealed partial class ResourceImporter(
     IServiceScopeFactory scopes) : IResourceImporter
 {
     public async Task<ImportReport> ImportAsync(
-        Stream csv, IImportFileSource files, ResourceImportOptions options, CancellationToken cancellationToken = default)
+            Stream csv,
+            IImportFileSource files,
+            ResourceImportOptions options,
+            IProgress<ImportProgress>? progress = null,
+            CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(csv);
         ArgumentNullException.ThrowIfNull(files);
@@ -75,10 +79,14 @@ internal sealed partial class ResourceImporter(
             return new ImportReport(Order(results), Applied: false);
         }
 
-        foreach (var plan in plans.Where(p => !p.Skip))
+        var toSave = plans.Where(p => !p.Skip).ToList();
+        progress?.Report(new ImportProgress(0, toSave.Count, null));
+
+        for (var i = 0; i < toSave.Count; i++)
         {
-            var result = await SaveAsync(plan, files, cancellationToken).ConfigureAwait(false);
+            var result = await SaveAsync(toSave[i], files, cancellationToken).ConfigureAwait(false);
             Replace(results, result);
+            progress?.Report(new ImportProgress(i + 1, toSave.Count, result));
         }
 
         return new ImportReport(Order(results), Applied: true);

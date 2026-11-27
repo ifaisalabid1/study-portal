@@ -1,0 +1,26 @@
+@model StudyPortal.Web.Pages.Admin.Import.ImportRowsView
+@using StudyPortal.Application.Import
+@{
+    int Count(ImportOutcome outcome) => Model.Rows.Count(r => r.Outcome == outcome);
+    var verb = Model.Applied ? "" : "will be ";
+}
+
+<div class="stats stats-vertical mt-4 w-full bg-base-100 shadow sm:stats-horizontal">
+    <div class="stat">
+        <div class="stat-title">@(Model.Applied ? "Created" : "To create")</div>
+        <div class="stat-value text-success">@Count(ImportOutcome.Created)</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">@(Model.Applied ? "Updated" : "To update")</div>
+        <div class="stat-value text-info">@Count(ImportOutcome.Updated)</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Skipped</div>
+        <div class="stat-value">@Count(ImportOutcome.Skipped)</div>
+        <div class="stat-desc">already exist, @(verb)left alone</div>
+    </div>
+    <div class="stat">
+        <div class="stat-title">Invalid or failed</div>
+        <div class="stat-value @(Count(ImportOutcome.Invalid) + Count(ImportOutcome.Failed) > 0 ? "text-error" : null)">@(Count(ImportOutcome.Invalid) + Count(ImportOutcome.Failed))</div>
+    </div>
+</div>
