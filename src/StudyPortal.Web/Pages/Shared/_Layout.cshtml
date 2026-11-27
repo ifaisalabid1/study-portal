@@ -21,7 +21,14 @@
     <header class="border-b border-slate-200 bg-white">
         <div class="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
             <a href="/" class="shrink-0 text-lg font-bold text-brand-700">StudyPortal</a>
-            <vc:board-nav />
+            <div class="min-w-0 grow">
+                <vc:board-nav />
+            </div>
+            <form method="get" action="/search" role="search" class="shrink-0">
+                <label for="site-search" class="sr-only">Search</label>
+                <input id="site-search" type="search" name="q" placeholder="Search…" maxlength="100"
+                       class="w-28 rounded border border-slate-300 px-2 py-1 text-sm focus:border-brand-600 focus:outline-none sm:w-48">
+            </form>
         </div>
     </header>
 

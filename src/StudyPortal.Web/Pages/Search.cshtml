@@ -1,0 +1,78 @@
+@page "/search"
+@model SearchModel
+@{
+    ViewData["Title"] = Model.Query.Length > 0 ? $"Search: {Model.Query}" : "Search";
+    ViewData["NoIndex"] = true;
+    var results = Model.Results;
+}
+
+<h1 class="text-2xl font-bold sm:text-3xl">Search</h1>
+
+@* Works as a plain GET form; with htmx the results update as you type and the URL follows. *@
+<form method="get" action="/search" role="search" class="mt-4 flex gap-2"
+      hx-get="/search" hx-trigger="submit, input delay:300ms"
+      hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-push-url="true">
+    <label for="search-q" class="sr-only">Search notes, solutions and papers</label>
+    <input id="search-q" type="search" name="q" value="@Model.Query" maxlength="@StudyPortal.Application.Search.SearchQuery.MaxLength"
+           placeholder="e.g. class 10 science light" autocomplete="off" autofocus
+           class="w-full max-w-xl rounded border border-slate-300 bg-white px-3 py-2 focus:border-brand-600 focus:outline-none">
+    <button type="submit" class="rounded bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">Search</button>
+</form>
+
+<div id="results" class="mt-6 [&_mark]:rounded-sm [&_mark]:bg-amber-100 [&_mark]:text-inherit">
+    @if (results is null)
+    {
+        @if (Model.Query.Length > 0)
+        {
+            <p class="text-slate-600">Type a word to search for.</p>
+        }
+    }
+    else if (results.TotalCount == 0)
+    {
+        <p class="text-slate-600">No results for &ldquo;@Model.Query&rdquo;. Try fewer or different words.</p>
+    }
+    else
+    {
+        <p class="text-sm text-slate-500">@results.TotalCount result@(results.TotalCount == 1 ? "" : "s") for &ldquo;@Model.Query&rdquo;</p>
+
+        <ol class="mt-4 grid gap-3">
+            @foreach (var hit in results.Items)
+            {
+                <li class="rounded-lg border border-slate-200 bg-white p-4">
+                    <a href="@hit.Url" class="font-medium text-brand-700 hover:underline">@Formatting.Highlight(hit.TitleHighlighted)</a>
+                    @if (hit.Trail.Length > 0)
+                    {
+                        <p class="mt-0.5 text-xs text-slate-500">@hit.Trail</p>
+                    }
+                    @if (hit.Snippet.Length > 0)
+                    {
+                        <p class="mt-1 text-sm text-slate-700">@Formatting.Highlight(hit.Snippet)</p>
+                    }
+                </li>
+            }
+        </ol>
+
+        @if (results.TotalPages > 1)
+        {
+            <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Pagination">
+                @if (results.HasPrevious)
+                {
+                    <a href="@Model.PageUrl(results.Page - 1)" rel="prev" class="rounded border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-100">&larr; Previous</a>
+                }
+                else
+                {
+                    <span></span>
+                }
+                <span class="text-slate-500">Page @results.Page of @results.TotalPages</span>
+                @if (results.HasNext)
+                {
+                    <a href="@Model.PageUrl(results.Page + 1)" rel="next" class="rounded border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-100">Next &rarr;</a>
+                }
+                else
+                {
+                    <span></span>
+                }
+            </nav>
+        }
+    }
+</div>

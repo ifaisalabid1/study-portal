@@ -17,6 +17,13 @@ public sealed class PageResolver(ITaxonomyProvider taxonomy, IContentQueries con
 {
     /// <summary>The last URL segment of a chapter's MCQ page. Reserved: never use it as a resource-type slug.</summary>
     public const string McqSegment = "mcq";
+    /// <summary>
+    /// Top-level URLs taken by the app itself (/admin, /error, /files, /search). A literal route beats the catch-all,
+    /// so a board or exam with one of these slugs would never be reachable.
+    /// </summary>
+    public static readonly IReadOnlySet<string> ReservedRootSlugs =
+        new HashSet<string>(["admin", "error", "files", "search"], StringComparer.Ordinal);
+
     private const int MaxSegments = 8;
 
     /// <param name="path">The canonical path without leading slash, e.g. "cbse/class-10/science".</param>

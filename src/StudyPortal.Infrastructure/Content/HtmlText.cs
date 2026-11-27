@@ -14,10 +14,15 @@ internal static partial class HtmlText
             return string.Empty;
         }
 
-        // A tag becomes a space, so "<p>one</p><p>two</p>" doesn't turn into "onetwo".
-        var text = WebUtility.HtmlDecode(Tags().Replace(html, " "));
-        return Whitespace().Replace(text, " ").Trim();
+    // Inline tags just vanish ("H<sub>2</sub>O" → "H2O", "<em>light</em>," → "light,"); any other tag becomes
+    // a space, so "<p>one</p><p>two</p>" doesn't turn into "onetwo".
+    var text = InlineTags().Replace(html, string.Empty);
+    text = WebUtility.HtmlDecode(Tags().Replace(text, " "));
+    return Whitespace().Replace(text, " ").Trim();
     }
+
+    [GeneratedRegex(@"</?(?:a|abbr|b|code|em|i|mark|s|small|span|strong|sub|sup|u)\b[^>]*>", RegexOptions.IgnoreCase)]
+    private static partial Regex InlineTags();
 
     [GeneratedRegex("<[^>]*>")]
     private static partial Regex Tags();

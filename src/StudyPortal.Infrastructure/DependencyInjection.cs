@@ -60,6 +60,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<RedirectWriter>();
         builder.Services.AddScoped<SearchIndexWriter>();
         builder.Services.AddScoped<ISearchIndexer>(sp => sp.GetRequiredService<SearchIndexWriter>());
+        builder.Services.AddScoped<ISearchQueries, SearchQueries>();
         builder.Services.AddSingleton<IRichTextSanitizer, RichTextSanitizer>();
         builder.Services.AddScoped<IResourceEditor, ResourceEditor>();
         builder.Services.AddScoped<IResourceAdminQueries, ResourceAdminQueries>();

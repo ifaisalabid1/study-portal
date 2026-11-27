@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 using StudyPortal.Application.Common;
+using StudyPortal.Application.Routing;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Domain.Common;
 using StudyPortal.Domain.Taxonomy;
@@ -170,11 +171,16 @@ internal sealed class CategoryEditor(
     }
 
     /// <summary>
-    /// /subject/{x} is tried as a chapter before a resource listing, so a chapter named like a
-    /// resource type ("worksheets") would hide that listing.
+    /// Root categories can't take a URL the app uses itself (/search, /admin …). And /subject/{x} is tried as a
+    /// chapter before a resource listing, so a chapter named like a resource type ("worksheets") would hide that listing.
     /// </summary>
     private async Task EnsureSlugAllowedAsync(CategoryKind kind, Slug slug, CancellationToken cancellationToken)
     {
+        if (kind is CategoryKind.Board or CategoryKind.Exam && PageResolver.ReservedRootSlugs.Contains(slug.Value))
+        {
+            throw new DomainException($"/{slug} is used by the site itself. Choose another slug.");
+        }
+
         if (kind != CategoryKind.Chapter)
         {
             return;
