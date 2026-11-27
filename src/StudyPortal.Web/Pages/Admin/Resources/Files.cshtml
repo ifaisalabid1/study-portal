@@ -54,9 +54,18 @@ else
                 {
                     var file = Model.Files[i];
                     <tr>
-                        <td><a href="@file.Url" target="_blank" rel="noopener" class="link link-hover font-medium">@file.FileName</a></td>
-                        <td class="text-right tabular-nums">@((file.SizeBytes / 1024d / 1024d).ToString("0.0")) MB</td>
-                        <td class="text-right tabular-nums">@(file.PageCount?.ToString() ?? "…")</td>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                @if (file.ThumbnailUrl is { } thumbnail)
+                                {
+                                    <img src="@thumbnail" alt="" width="40" height="57" loading="lazy"
+                                         class="aspect-[1/1.414] w-10 rounded border border-base-300 object-cover object-top">
+                                }
+                                <a href="@file.Url" target="_blank" rel="noopener" class="link link-hover font-medium">@file.FileName</a>
+                            </div>
+                        </td>
+                        <td class="text-right tabular-nums">@Formatting.FileSize(file.SizeBytes)</td>
+                        <td class="text-right tabular-nums">@(file.PageCount?.ToString() ?? "–")</td>
                         <td>
                             <div class="flex justify-end gap-1">
                                 <form method="post" asp-page-handler="Move" asp-route-fileId="@file.Id" asp-route-direction="@MoveDirection.Up">

@@ -1,5 +1,7 @@
+@using StudyPortal.Application.Files
 @using StudyPortal.Web.Pages.Browse
 @model ResourceListingView
+@inject IFileStorage Storage
 
 <h1 class="text-2xl font-bold sm:text-3xl">@Model.Category.Name @Model.Type.Name</h1>
 <p class="mt-1 text-sm text-slate-500">@Model.Results.TotalCount items</p>
@@ -8,8 +10,13 @@
     @foreach (var item in Model.Results.Items)
     {
         <li>
-            <a href="@item.Url" class="flex items-center justify-between gap-4 p-4 hover:bg-brand-50">
-                <span class="font-medium text-brand-700">@item.Summary.Title</span>
+            <a href="@item.Url" class="flex items-center gap-4 p-4 hover:bg-brand-50">
+                @if (item.Summary.ThumbnailKey is { } thumbnail)
+                {
+                    <img src="@Storage.GetPublicUrl(thumbnail)" alt="" width="40" height="57" loading="lazy" decoding="async"
+                         class="aspect-[1/1.414] w-10 shrink-0 rounded border border-slate-200 bg-white object-cover object-top">
+                }
+                <span class="grow font-medium text-brand-700">@item.Summary.Title</span>
                 @if (item.Summary.Year is { } year)
                 {
                     <span class="shrink-0 text-sm text-slate-500">@year</span>

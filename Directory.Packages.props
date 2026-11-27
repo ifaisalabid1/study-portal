@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup Label="Storage">
     <PackageVersion Include="AWSSDK.S3" Version="4.1.2.1" />
+    <PackageVersion Include="PDFtoImage" Version="5.4.0" />
   </ItemGroup>
 </Project>

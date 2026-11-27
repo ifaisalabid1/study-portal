@@ -18,9 +18,10 @@ public static class ResourceFileRules
 public interface IResourceFileEditor
 {
     /// <summary>
-    /// Checks the upload is a PDF within <see cref="ResourceFileRules.MaxSizeBytes"/>, stores it under a key made
-    /// from its SHA-256 (an identical PDF already stored for another resource is reused, not uploaded again),
-    /// and attaches it after the existing files. <paramref name="content"/> must be seekable. Returns the file id.
+    /// Checks the upload is a readable PDF within <see cref="ResourceFileRules.MaxSizeBytes"/>, counts its pages,
+    /// renders page 1 as a thumbnail, stores both under keys made from its SHA-256 (an identical PDF already stored
+    /// for another resource is reused, not uploaded again), and attaches it after the existing files.
+    /// <paramref name="content"/> must be seekable. Returns the file id.
     /// </summary>
     Task<int> AttachAsync(int resourceId, string fileName, Stream content, CancellationToken cancellationToken = default);
 

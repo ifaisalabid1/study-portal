@@ -33,8 +33,9 @@ public sealed record ResourceForEdit(
     int FileCount);
 
 /// <param name="Url">Where the stored PDF can be opened.</param>
-/// <param name="PageCount">Null until the background job has processed the file.</param>
-public sealed record ResourceFileRow(int Id, string FileName, long SizeBytes, int? PageCount, string Url);
+/// <param name="PageCount">Null only for a file that was never processed.</param>
+/// <param name="ThumbnailUrl">Page 1 as an image; null when the file was never processed.</param>
+public sealed record ResourceFileRow(int Id, string FileName, long SizeBytes, int? PageCount, string Url, string? ThumbnailUrl);
 
 /// <summary>Admin reads: every status, unlike <see cref="IContentQueries"/>.</summary>
 public interface IResourceAdminQueries

@@ -91,10 +91,16 @@ internal sealed class ResourceAdminQueries(AppDbContext db, ITaxonomyProvider ta
             .Where(f => f.ResourceId == resourceId)
             .OrderBy(f => f.SortOrder)
             .ThenBy(f => f.Id)
-            .Select(f => new { f.Id, f.FileName, f.SizeBytes, f.PageCount, f.StorageKey })
+            .Select(f => new { f.Id, f.FileName, f.SizeBytes, f.PageCount, f.StorageKey, f.ThumbnailKey })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return files.ConvertAll(f => new ResourceFileRow(f.Id, f.FileName, f.SizeBytes, f.PageCount, storage.GetPublicUrl(f.StorageKey)));
+        return files.ConvertAll(f => new ResourceFileRow(
+                   f.Id,
+                   f.FileName,
+                   f.SizeBytes,
+                   f.PageCount,
+                   storage.GetPublicUrl(f.StorageKey),
+                   f.ThumbnailKey is null ? null : storage.GetPublicUrl(f.ThumbnailKey)));
     }
 }

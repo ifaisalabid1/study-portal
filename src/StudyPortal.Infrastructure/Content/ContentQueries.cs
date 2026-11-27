@@ -69,7 +69,11 @@ internal sealed class ContentQueries(AppDbContext db) : IContentQueries
                 r.PublishedAt,
                 r.UpdatedAt,
                 r.Files.Count,
-                r.Files.OrderBy(f => f.SortOrder).Select(f => f.ThumbnailKey).FirstOrDefault()))
+                r.Files
+                    .Where(f => f.ThumbnailKey != null)
+                    .OrderBy(f => f.SortOrder)
+                    .Select(f => f.ThumbnailKey)
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

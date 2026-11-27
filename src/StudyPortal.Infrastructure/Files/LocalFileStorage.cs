@@ -29,12 +29,12 @@ internal sealed class LocalFileStorage : IFileStorage
     {
         ArgumentNullException.ThrowIfNull(content);
         var path = PathOf(key);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         // Write next to the target, then rename: a half-written file is never served.
         var temp = path + ".uploading";
         try
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var target = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
             await using (target.ConfigureAwait(false))
             {
@@ -43,9 +43,13 @@ internal sealed class LocalFileStorage : IFileStorage
 
             File.Move(temp, path, overwrite: true);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            File.Delete(temp);
+            if (File.Exists(temp))
+            {
+                File.Delete(temp);
+            }
+
             throw new FileStorageException("Couldn't save the file to local storage.", ex);
         }
     }

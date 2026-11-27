@@ -8,6 +8,7 @@ using StudyPortal.Application.Files;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Domain.Common;
 using StudyPortal.Domain.Content;
+using StudyPortal.Infrastructure.Files;
 using StudyPortal.Infrastructure.Persistence;
 
 namespace StudyPortal.Infrastructure.Content;
@@ -15,6 +16,7 @@ namespace StudyPortal.Infrastructure.Content;
 internal sealed partial class ResourceFileEditor(
     AppDbContext db,
     IFileStorage storage,
+    TimeProvider clock,
     ILogger<ResourceFileEditor> logger) : IResourceFileEditor
 {
     // A PDF starts with "%PDF-". Readers accept it anywhere in the first 1 KB, so we do too.
@@ -52,31 +54,56 @@ internal sealed partial class ResourceFileEditor(
         content.Position = 0;
 
         var resource = await LoadAsync(resourceId, cancellationToken).ConfigureAwait(false);
-        var key = $"pdf/{sha256[..2]}/{sha256}.pdf";
+        resource.EnsureCanAttachFile(sha256); // cheap rules first: nothing is rendered or uploaded for a doomed file
+
         var downloadName = ToDownloadName(fileName);
+        var stored = await db.ResourceFiles
+            .AsNoTracking()
+            .Where(f => f.Sha256 == sha256 && f.PageCount != null)
+            .Select(f => new { f.StorageKey, f.PageCount, f.ThumbnailKey })
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
 
-        // Domain rules (file limit, same PDF twice on one resource) run before anything is uploaded.
-        var file = resource.AttachFile(key, downloadName, ResourceFileRules.PdfContentType, size, sha256);
-
-        var alreadyStored = await db.ResourceFiles.AnyAsync(f => f.StorageKey == key, cancellationToken).ConfigureAwait(false);
-        if (!alreadyStored)
-        {
-            await storage.PutAsync(key, content, ResourceFileRules.PdfContentType, downloadName, cancellationToken)
-                .ConfigureAwait(false);
-        }
+        // An identical, processed PDF is already stored (on another resource): reuse its objects and results.
+        var key = stored?.StorageKey ?? $"pdf/{sha256[..2]}/{sha256}.pdf";
+        var thumbnailKey = stored?.ThumbnailKey;
+        var pageCount = stored?.PageCount;
+        var uploaded = new List<string>();
 
         try
         {
+            if (stored is null)
+            {
+                var pdf = PdfInspector.Inspect(content, displayName); // also rejects damaged and password-protected PDFs
+                pageCount = pdf.PageCount;
+                thumbnailKey = $"thumb/{sha256[..2]}/{sha256}.webp";
+
+                await storage.PutAsync(key, content, ResourceFileRules.PdfContentType, downloadName, cancellationToken)
+                    .ConfigureAwait(false);
+                uploaded.Add(key);
+
+                using var thumbnail = new MemoryStream(pdf.Thumbnail, writable: false);
+                await storage.PutAsync(thumbnailKey, thumbnail, PdfInspector.ThumbnailContentType, downloadName: null, cancellationToken)
+                    .ConfigureAwait(false);
+                uploaded.Add(thumbnailKey);
+            }
+
+            var file = resource.AttachFile(key, downloadName, ResourceFileRules.PdfContentType, size, sha256);
+            file.MarkProcessed(pageCount!.Value, thumbnailKey, clock.GetUtcNow().UtcDateTime);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return file.Id;
         }
-        catch when (!alreadyStored)
+        catch
         {
-            // Nothing points at the new object: don't leave it behind.
-            await TryDeleteAsync(key).ConfigureAwait(false);
+            // The context is scoped to the request: an unsaved file left tracked here would be saved by the next upload.
+            db.ChangeTracker.Clear();
+            foreach (var orphan in uploaded)
+            {
+                await TryDeleteUnusedAsync(orphan).ConfigureAwait(false);
+            }
+
             throw;
         }
-
-        return file.Id;
     }
 
     public async Task RemoveAsync(int resourceId, int fileId, CancellationToken cancellationToken = default)
@@ -89,12 +116,11 @@ internal sealed partial class ResourceFileEditor(
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // The row is gone. Objects can be shared by identical PDFs on other resources, so only delete unused ones.
-        // A failure here only leaves an orphaned object behind, so it is logged rather than shown.
         foreach (var key in new[] { file.StorageKey, file.ThumbnailKey })
         {
-            if (key is not null && !await IsReferencedAsync(key, cancellationToken).ConfigureAwait(false))
+            if (key is not null)
             {
-                await TryDeleteAsync(key).ConfigureAwait(false);
+                await TryDeleteUnusedAsync(key).ConfigureAwait(false);
             }
         }
     }
@@ -113,15 +139,21 @@ internal sealed partial class ResourceFileEditor(
             .ConfigureAwait(false)
         ?? throw new DomainException($"Resource {id} no longer exists.");
 
-    private Task<bool> IsReferencedAsync(string key, CancellationToken cancellationToken) =>
-        db.ResourceFiles.AnyAsync(f => f.StorageKey == key || f.ThumbnailKey == key, cancellationToken);
-
-    private async Task TryDeleteAsync(string key)
+    /// <summary>
+    /// Deletes the object unless a saved file still uses it. Not cancellable: the request may already be
+    /// aborted and the cleanup should still happen. A failure only leaves an orphaned object, so it is logged.
+    /// </summary>
+    private async Task TryDeleteUnusedAsync(string key)
     {
         try
         {
-            // Not cancellable: the request may already be aborted, and the cleanup should still happen.
-            await storage.DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
+            var inUse = await db.ResourceFiles
+                .AnyAsync(f => f.StorageKey == key || f.ThumbnailKey == key, CancellationToken.None)
+                .ConfigureAwait(false);
+            if (!inUse)
+            {
+                await storage.DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
+            }
         }
         catch (FileStorageException ex)
         {

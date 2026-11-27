@@ -1,5 +1,7 @@
+@using StudyPortal.Application.Files
 @using StudyPortal.Web.Pages.Browse
 @model ResourceDetailView
+@inject IFileStorage Storage
 @{
     var resource = Model.Resource;
 }
@@ -27,15 +29,27 @@
         <ul class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
             @foreach (var file in resource.Files)
             {
-                <li class="flex items-center justify-between gap-4 p-4">
-                    <span class="font-medium">@file.FileName</span>
-                    <span class="shrink-0 text-sm text-slate-500">
-                        @($"{file.SizeBytes / 1048576.0:0.0} MB")
-                        @if (file.PageCount is { } pages)
-                        {
-                            <text>&middot; @pages pages</text>
-                        }
-                    </span>
+                var url = Storage.GetPublicUrl(file.StorageKey);
+                <li class="flex items-center gap-4 p-4">
+                    @if (file.ThumbnailKey is { } thumbnail)
+                    {
+                        <a href="@url" target="_blank" rel="noopener" class="shrink-0" tabindex="-1" aria-hidden="true">
+                            <img src="@Storage.GetPublicUrl(thumbnail)" alt="" width="80" height="113" loading="lazy" decoding="async"
+                                 class="aspect-[1/1.414] w-20 rounded border border-slate-200 bg-white object-cover object-top">
+                        </a>
+                    }
+                    <div class="min-w-0 grow">
+                        <a href="@url" target="_blank" rel="noopener" class="font-medium break-words text-brand-700 hover:underline">@file.FileName</a>
+                        <p class="mt-1 text-sm text-slate-500">
+                            PDF &middot; @Formatting.FileSize(file.SizeBytes)
+                            @if (file.PageCount is { } pages)
+                            {
+                                <text>&middot; @pages @(pages == 1 ? "page" : "pages")</text>
+                            }
+                        </p>
+                    </div>
+                    <a href="@url" target="_blank" rel="noopener"
+                       class="shrink-0 rounded bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700">Download</a>
                 </li>
             }
         </ul>

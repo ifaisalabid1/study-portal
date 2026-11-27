@@ -121,7 +121,8 @@ public sealed class Resource : AuditableEntity
         SeoDescription = Guard.Optional(seoDescription, SeoDescriptionMaxLength);
     }
 
-    public ResourceFile AttachFile(string storageKey, string fileName, string contentType, long sizeBytes, string sha256)
+    /// <summary>The attach rules on their own, so a caller can check them before doing expensive work such as uploading.</summary>
+    public void EnsureCanAttachFile(string sha256)
     {
         if (_files.Count >= MaxFiles)
         {
@@ -132,6 +133,11 @@ public sealed class Resource : AuditableEntity
         {
             throw new DomainException("This file is already attached to the resource.");
         }
+    }
+
+    public ResourceFile AttachFile(string storageKey, string fileName, string contentType, long sizeBytes, string sha256)
+    {
+        EnsureCanAttachFile(sha256);
 
         var sortOrder = _files.Count == 0 ? 0 : _files.Max(f => f.SortOrder) + 1;
         var file = new ResourceFile(storageKey, fileName, contentType, sizeBytes, sha256, sortOrder);
