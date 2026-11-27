@@ -39,22 +39,23 @@ public sealed class Question : AuditableEntity
         string? explanationHtml = null,
         string? source = null)
     {
+        var question = new Question { Status = ContentStatus.Draft };
+        question.MoveTo(chapter);
+        question.Update(stemHtml, explanationHtml, difficulty, source);
+        question.ReplaceOptions(type, options);
+        return question;
+    }
+
+    public void MoveTo(Category chapter)
+    {
         ArgumentNullException.ThrowIfNull(chapter);
         if (chapter.Kind != CategoryKind.Chapter)
         {
             throw new DomainException("Questions can only be added to a chapter.");
         }
 
-        var question = new Question
-        {
-            Category = chapter,
-            CategoryId = chapter.Id,
-            Type = type,
-            Status = ContentStatus.Draft,
-        };
-        question.Update(stemHtml, explanationHtml, difficulty, source);
-        question.ReplaceOptions(options);
-        return question;
+        Category = chapter;
+        CategoryId = chapter.Id;
     }
 
     public bool IsPublished => Status == ContentStatus.Published;
@@ -67,10 +68,21 @@ public sealed class Question : AuditableEntity
         Source = Guard.Optional(source, SourceMaxLength);
     }
 
-    public void ReplaceOptions(IReadOnlyList<QuestionOptionInput> options)
+    /// <summary>
+    /// Sets the type and its options together, because the option rules depend on the type.
+    /// Unchanged options are kept as they are, so their ids (which a student's open page posts back) stay valid.
+    /// </summary>
+    public void ReplaceOptions(QuestionType type, IReadOnlyList<QuestionOptionInput> options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ValidateOptions(Type, options);
+        ValidateOptions(type, options);
+        Type = type;
+
+        var current = _options.OrderBy(o => o.SortOrder).Select(o => new QuestionOptionInput(o.TextHtml, o.IsCorrect));
+        if (current.SequenceEqual(options))
+        {
+            return;
+        }
 
         _options.Clear();
         for (var i = 0; i < options.Count; i++)
@@ -105,8 +117,8 @@ public sealed class Question : AuditableEntity
         if (options.Count < min || options.Count > max)
         {
             throw new DomainException(min == max
-                ? $"A {type} question needs exactly {min} options."
-                : $"A {type} question needs {min}–{max} options.");
+                ? $"This type of question needs exactly {min} options."
+                : $"Add between {min} and {max} options.");
         }
 
         var correctCount = options.Count(o => o.IsCorrect);

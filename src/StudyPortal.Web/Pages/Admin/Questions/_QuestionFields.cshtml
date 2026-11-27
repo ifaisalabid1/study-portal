@@ -1,0 +1,54 @@
+@model StudyPortal.Web.Pages.Admin.Questions.IQuestionForm
+@using StudyPortal.Web.Pages.Admin.Questions
+
+<div class="grid gap-4 sm:grid-cols-3">
+    <label class="floating-label sm:col-span-3">
+        <span>Chapter</span>
+        <select asp-for="Input.CategoryId" asp-items="Model.ChapterItems" class="select w-full">
+            <option value="">Choose a chapter</option>
+        </select>
+    </label>
+    <label class="floating-label">
+        <span>Type</span>
+        <select asp-for="Input.Type" asp-items="QuestionLabels.Types" class="select w-full"></select>
+    </label>
+    <label class="floating-label">
+        <span>Difficulty</span>
+        <select asp-for="Input.Difficulty" asp-items="QuestionLabels.Difficulties" class="select w-full"></select>
+    </label>
+    <label class="floating-label">
+        <span>Source</span>
+        <input asp-for="Input.Source" class="input w-full" placeholder="Source (optional), e.g. CBSE 2024">
+    </label>
+</div>
+<span asp-validation-for="Input.CategoryId" class="text-sm text-error"></span>
+<span asp-validation-for="Input.Source" class="text-sm text-error"></span>
+
+@* Not <label>s: clicks inside the editor would be forwarded to the hidden textarea. *@
+<div>
+    <div class="mb-1 text-sm font-medium">Question</div>
+    <textarea asp-for="Input.StemHtml" data-rich-text data-label="Question" class="textarea w-full font-mono text-sm" rows="5"></textarea>
+</div>
+
+<fieldset class="fieldset">
+    <legend class="fieldset-legend">Options <span class="font-normal opacity-60">— tick the correct one(s); blank rows are ignored</span></legend>
+    @for (var i = 0; i < Model.Input.Options.Count; i++)
+    {
+        var letter = (char)('A' + i);
+        <div class="flex items-center gap-2">
+            <span class="w-5 font-mono text-sm opacity-70">@letter</span>
+            <input asp-for="Input.Options[i].IsCorrect" type="checkbox" class="checkbox checkbox-success checkbox-sm" aria-label="Option @letter is correct">
+            <input asp-for="Input.Options[i].Text" class="input input-sm w-full" placeholder="Option @letter" aria-label="Option @letter">
+        </div>
+        <span asp-validation-for="Input.Options[i].Text" class="text-sm text-error"></span>
+    }
+    <p class="label whitespace-normal">
+        Single choice, True / False and Assertion–Reason need exactly one correct option; Multiple correct needs at least one.
+        Simple HTML such as H&lt;sub&gt;2&lt;/sub&gt;O or x&lt;sup&gt;2&lt;/sup&gt; works in options.
+    </p>
+</fieldset>
+
+<div>
+    <div class="mb-1 text-sm font-medium">Explanation <span class="font-normal opacity-60">(optional, shown after answering)</span></div>
+    <textarea asp-for="Input.ExplanationHtml" data-rich-text data-label="Explanation" class="textarea w-full font-mono text-sm" rows="5"></textarea>
+</div>

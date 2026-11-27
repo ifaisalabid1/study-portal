@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 
 using StudyPortal.Application.Common;
 using StudyPortal.Application.Content;
+using StudyPortal.Application.Questions;
 using StudyPortal.Application.Routing;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Infrastructure.Content;
@@ -15,6 +16,7 @@ using StudyPortal.Infrastructure.Identity;
 using StudyPortal.Infrastructure.Persistence;
 using StudyPortal.Infrastructure.Persistence.Interceptors;
 using StudyPortal.Infrastructure.Persistence.Seeding;
+using StudyPortal.Infrastructure.Questions;
 using StudyPortal.Infrastructure.Routing;
 using StudyPortal.Infrastructure.Taxonomy;
 
@@ -59,6 +61,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<IResourceAdminQueries, ResourceAdminQueries>();
         builder.AddFileStorage();
         builder.Services.AddScoped<IResourceFileEditor, ResourceFileEditor>();
+        builder.Services.AddScoped<IQuestionEditor, QuestionEditor>();
+        builder.Services.AddScoped<IQuestionAdminQueries, QuestionAdminQueries>();
         builder.Services.AddScoped<IContentQueries, ContentQueries>();
         builder.Services.AddScoped<IRedirectQueries, RedirectQueries>();
 

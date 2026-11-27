@@ -1,0 +1,54 @@
+@page
+@model StudyPortal.Web.Pages.Admin.Questions.CreateModel
+@using StudyPortal.Domain.Questions
+@{
+    ViewData["Title"] = "Add question";
+}
+
+@section Scripts {
+    <link rel="stylesheet" href="~/dist/editor.css">
+    <script type="module" src="~/dist/editor.js"></script>
+}
+
+<div class="breadcrumbs text-sm">
+    <ul>
+        <li><a asp-page="Index" asp-route-category="@Model.Input.CategoryId">Questions</a></li>
+        <li>Add</li>
+    </ul>
+</div>
+
+@if (Model.StatusMessage is { } message)
+{
+    <div role="status" class="alert alert-success mt-2">@message</div>
+}
+@if (Model.ErrorMessage is { } error)
+{
+    <div role="alert" class="alert alert-error mt-2">@error</div>
+}
+
+<p class="mt-2 text-sm">
+    Start from a template:
+    @foreach (var type in Enum.GetValues<QuestionType>())
+    {
+        <a asp-route-chapter="@Model.Input.CategoryId" asp-route-type="@type"
+           class="link @(type == Model.Input.Type ? "font-semibold" : "link-hover")">@QuestionLabels.Of(type)</a>
+        @if (type != Enum.GetValues<QuestionType>()[^1])
+        {
+            <span class="opacity-40">·</span>
+        }
+    }
+</p>
+
+<form method="post" class="mt-4 grid gap-4 rounded-box bg-base-100 p-4 shadow">
+    <partial name="_QuestionFields" model="Model" />
+
+    <div class="flex flex-wrap items-center justify-end gap-2">
+        <label class="label mr-auto">
+            <input asp-for="PublishNow" type="checkbox" class="checkbox checkbox-sm">
+            Publish now
+        </label>
+        <a asp-page="Index" class="btn btn-ghost">Cancel</a>
+        <button type="submit" name="then" value="another" class="btn">Save and add another</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+</form>
