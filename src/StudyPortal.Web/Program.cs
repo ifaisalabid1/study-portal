@@ -5,6 +5,7 @@ using StudyPortal.Infrastructure.Files;
 using StudyPortal.Web.Auth;
 using StudyPortal.Web.Cli;
 using StudyPortal.Web.Http;
+using StudyPortal.Web.Seo;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +59,7 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
+app.MapSeoEndpoints(); // robots.txt and sitemaps
 app.MapLocalFileStorage(); // development uploads at /files; a no-op with R2
 
 await app.RunAsync();

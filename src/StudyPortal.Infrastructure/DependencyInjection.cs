@@ -10,6 +10,7 @@ using StudyPortal.Application.Content;
 using StudyPortal.Application.Questions;
 using StudyPortal.Application.Routing;
 using StudyPortal.Application.Search;
+using StudyPortal.Application.Seo;
 using StudyPortal.Application.Taxonomy;
 using StudyPortal.Infrastructure.Content;
 using StudyPortal.Infrastructure.Files;
@@ -20,6 +21,7 @@ using StudyPortal.Infrastructure.Persistence.Seeding;
 using StudyPortal.Infrastructure.Questions;
 using StudyPortal.Infrastructure.Routing;
 using StudyPortal.Infrastructure.Search;
+using StudyPortal.Infrastructure.Seo;
 using StudyPortal.Infrastructure.Taxonomy;
 
 namespace StudyPortal.Infrastructure;
@@ -71,6 +73,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IQuestionQueries, QuestionQueries>();
         builder.Services.AddScoped<IContentQueries, ContentQueries>();
         builder.Services.AddScoped<IRedirectQueries, RedirectQueries>();
+        builder.Services.AddScoped<ISitemapQueries, SitemapQueries>();
 
         return builder;
     }
