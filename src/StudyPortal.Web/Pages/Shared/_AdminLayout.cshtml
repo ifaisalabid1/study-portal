@@ -12,6 +12,10 @@
     <div class="navbar bg-base-100 shadow-sm">
         <div class="flex-1">
             <a href="/admin" class="btn btn-ghost text-lg">StudyPortal admin</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-page="/Admin/Taxonomy/Index" class="btn btn-ghost btn-sm">Taxonomy</a>
+            }
         </div>
         @if (User.Identity?.IsAuthenticated == true)
         {

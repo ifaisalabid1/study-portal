@@ -1,0 +1,128 @@
+@page
+@model StudyPortal.Web.Pages.Admin.Taxonomy.IndexModel
+@using StudyPortal.Domain.Taxonomy
+@{
+    ViewData["Title"] = Model.Parent?.Name ?? "Taxonomy";
+}
+
+<div class="breadcrumbs text-sm">
+    <ul>
+        <li><a asp-route-parent="">All boards</a></li>
+        @foreach (var crumb in Model.Ancestors)
+        {
+            <li><a asp-route-parent="@crumb.Id">@crumb.Name</a></li>
+        }
+    </ul>
+</div>
+
+<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-2xl font-bold">
+        @(Model.Parent?.Name ?? "Taxonomy")
+        @if (Model.Parent is { } current)
+        {
+            <span class="badge badge-ghost align-middle">@current.Kind</span>
+        }
+    </h1>
+    <div class="flex gap-2">
+        @if (Model.Parent is { } editable)
+        {
+            <a asp-page="Edit" asp-route-id="@editable.Id" class="btn btn-sm">Edit @editable.Kind.ToString().ToLowerInvariant()</a>
+        }
+        @foreach (var kind in Model.AllowedKinds)
+        {
+            <a asp-page="Create" asp-route-parent="@Model.Parent?.Id" asp-route-kind="@kind" class="btn btn-primary btn-sm">Add @kind.ToString().ToLowerInvariant()</a>
+        }
+    </div>
+</div>
+
+@if (Model.Parent is { } shown && !Model.Tree.IsVisible(shown.Id))
+{
+    <div role="alert" class="alert alert-warning mt-4">
+        <span>This level is hidden from the public: it or one of its parents is a draft.</span>
+    </div>
+}
+
+@* Row actions are small boosted forms. Without JS they post and redirect back here; with htmx only #children is swapped. *@
+<div id="children" class="mt-4"
+     hx-target:inherited="#children" hx-select:inherited="#children" hx-swap:inherited="outerHTML" hx-push-url:inherited="false">
+
+    @if (Model.StatusMessage is { } status)
+    {
+        <div role="status" class="alert alert-success mb-4">@status</div>
+    }
+    @if (Model.ErrorMessage is { } error)
+    {
+        <div role="alert" class="alert alert-error mb-4">@error</div>
+    }
+
+    @if (Model.Children.Count == 0)
+    {
+        <p class="opacity-70">Nothing here yet.</p>
+    }
+    else
+    {
+        <div class="overflow-x-auto rounded-box bg-base-100 shadow">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Slug</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Children.Count; i++)
+                    {
+                        var node = Model.Children[i];
+                        var childCount = Model.Tree.GetChildren(node.Id).Count;
+                        var canHaveChildren = CategoryKindRules.AllowedChildKinds(node.Kind).Count > 0;
+                        <tr>
+                            <td>
+                                @if (canHaveChildren)
+                                {
+                                    <a asp-route-parent="@node.Id" class="link link-hover font-medium">@node.Name</a>
+                                    <span class="text-xs opacity-60">(@childCount)</span>
+                                }
+                                else
+                                {
+                                    <span class="font-medium">@node.Name</span>
+                                }
+                                <span class="badge badge-ghost badge-sm">@node.Kind</span>
+                            </td>
+                            <td><code class="text-sm">@node.Slug</code></td>
+                            <td>
+                                @if (!node.IsPublished)
+                                {
+                                    <span class="badge badge-sm">Draft</span>
+                                }
+                                else if (Model.Tree.IsVisible(node.Id))
+                                {
+                                    <a href="@node.Url" target="_blank" rel="noopener" class="badge badge-success badge-sm">Live</a>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-warning badge-sm" title="Published, but a parent is a draft">Hidden</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="flex justify-end gap-1">
+                                    <form method="post" asp-page-handler="Move" asp-route-id="@node.Id" asp-route-direction="@MoveDirection.Up" hx-boost="true">
+                                        <button type="submit" class="btn btn-ghost btn-xs" disabled="@(i == 0)" aria-label="Move @node.Name up">↑</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Move" asp-route-id="@node.Id" asp-route-direction="@MoveDirection.Down" hx-boost="true">
+                                        <button type="submit" class="btn btn-ghost btn-xs" disabled="@(i == Model.Children.Count - 1)" aria-label="Move @node.Name down">↓</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Publish" asp-route-id="@node.Id" asp-route-published="@(!node.IsPublished)" hx-boost="true">
+                                        <button type="submit" class="btn btn-xs w-20">@(node.IsPublished ? "Unpublish" : "Publish")</button>
+                                    </form>
+                                    <a asp-page="Edit" asp-route-id="@node.Id" class="btn btn-xs">Edit</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

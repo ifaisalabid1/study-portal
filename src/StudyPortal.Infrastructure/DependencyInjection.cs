@@ -50,6 +50,7 @@ public static class DependencyInjection
 
         builder.AddStaffIdentity();
         builder.Services.AddSingleton<ITaxonomyProvider, TaxonomyProvider>();
+        builder.Services.AddScoped<ICategoryEditor, CategoryEditor>();
         builder.Services.AddScoped<IContentQueries, ContentQueries>();
         builder.Services.AddScoped<IRedirectQueries, RedirectQueries>();
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 
 namespace StudyPortal.Web.Auth;
 
@@ -34,6 +35,8 @@ public static class AdminAuthExtensions
                 cookies.TwoFactorUserIdCookie!.Configure(options => Harden(options, ".sp.2fa", environment));
             });
 
+        // TempData (the admin's flash messages) is a cookie too: keep it off the public pages as well.
+        services.Configure<CookieTempDataProviderOptions>(options => Harden(options.Cookie, ".sp.flash", environment));
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthPolicies.Admin, policy => policy
                 .RequireAuthenticatedUser()
@@ -42,13 +45,16 @@ public static class AdminAuthExtensions
         return services;
     }
 
-    private static void Harden(CookieAuthenticationOptions options, string name, IHostEnvironment environment)
+    private static void Harden(CookieAuthenticationOptions options, string name, IHostEnvironment environment) =>
+            Harden(options.Cookie, name, environment);
+
+    private static void Harden(CookieBuilder cookie, string name, IHostEnvironment environment)
     {
-        options.Cookie.Name = name;
+        cookie.Name = name;
         // Only sent to /admin: public pages never carry an auth cookie, so Cloudflare can cache them.
-        options.Cookie.Path = "/admin";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Strict;
-        options.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        cookie.Path = "/admin";
+        cookie.HttpOnly = true;
+        cookie.SameSite = SameSiteMode.Strict;
+        cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
     }
 }

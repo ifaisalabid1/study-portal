@@ -1,0 +1,37 @@
+@page
+@model StudyPortal.Web.Pages.Admin.Taxonomy.CreateModel
+@{
+    var kind = Model.Kind.ToString().ToLowerInvariant();
+    ViewData["Title"] = $"Add {kind}";
+}
+
+<div class="card mx-auto max-w-xl bg-base-100 shadow">
+    <form method="post" class="card-body gap-4">
+        <h1 class="card-title">Add @kind @(Model.ParentNode is { } p ? $"to {p.Name}" : "")</h1>
+
+        @if (Model.ErrorMessage is { } error)
+        {
+            <div role="alert" class="alert alert-error">@error</div>
+        }
+
+        <label class="floating-label">
+            <span>Name</span>
+            <input asp-for="Input.Name" class="input w-full" placeholder="Name" autofocus>
+        </label>
+        <span asp-validation-for="Input.Name" class="text-sm text-error"></span>
+
+        <label class="floating-label">
+            <span>Slug</span>
+            <input asp-for="Input.Slug" class="input w-full" placeholder="Slug (optional)">
+        </label>
+        <span class="text-sm opacity-70">
+            The URL segment: /@(Model.ParentNode is { } parent ? parent.Path + "/" : "")<b>slug</b>. Leave it blank to build it from the name.
+        </span>
+        <span asp-validation-for="Input.Slug" class="text-sm text-error"></span>
+
+        <div class="card-actions justify-end">
+            <a asp-page="Index" asp-route-parent="@Model.Parent" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary">Add @kind</button>
+        </div>
+    </form>
+</div>

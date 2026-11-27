@@ -1,0 +1,52 @@
+@page "{id:int}"
+@model StudyPortal.Web.Pages.Admin.Taxonomy.EditModel
+@{
+    ViewData["Title"] = $"Edit {Model.Category.Name}";
+    var parentPath = Model.Category.Path.Contains('/') ? Model.Category.Path[..Model.Category.Path.LastIndexOf('/')] + "/" : "";
+}
+
+<div class="card mx-auto max-w-xl bg-base-100 shadow">
+    <form method="post" class="card-body gap-4">
+        <h1 class="card-title">
+            Edit @Model.Category.Name
+            <span class="badge badge-ghost">@Model.Category.Kind</span>
+        </h1>
+
+        @if (Model.ErrorMessage is { } error)
+        {
+            <div role="alert" class="alert alert-error">@error</div>
+        }
+
+        <label class="floating-label">
+            <span>Name</span>
+            <input asp-for="Input.Name" class="input w-full" placeholder="Name">
+        </label>
+        <span asp-validation-for="Input.Name" class="text-sm text-error"></span>
+
+        <label class="floating-label">
+            <span>Slug</span>
+            <input asp-for="Input.Slug" class="input w-full" placeholder="Slug">
+        </label>
+        <span class="text-sm opacity-70">
+            URL: /@parentPath<b>slug</b>. Changing it moves everything below to the new URL; old links redirect.
+        </span>
+        <span asp-validation-for="Input.Slug" class="text-sm text-error"></span>
+
+        <label class="floating-label">
+            <span>SEO title</span>
+            <input asp-for="Input.SeoTitle" class="input w-full" placeholder="SEO title (optional)">
+        </label>
+        <span asp-validation-for="Input.SeoTitle" class="text-sm text-error"></span>
+
+        <label class="floating-label">
+            <span>SEO description</span>
+            <textarea asp-for="Input.SeoDescription" class="textarea w-full" rows="3" placeholder="SEO description (optional)"></textarea>
+        </label>
+        <span asp-validation-for="Input.SeoDescription" class="text-sm text-error"></span>
+
+        <div class="card-actions justify-end">
+            <a asp-page="Index" asp-route-parent="@Model.Category.ParentId" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+    </form>
+</div>

@@ -20,4 +20,8 @@ public static class CategoryKindRules
         CategoryKind.Chapter => parent is CategoryKind.Subject,
         _ => false,
     };
+
+    /// <summary>The kinds that may be created under <paramref name="parent"/> (null = the root), for the admin UI.</summary>
+    public static IReadOnlyList<CategoryKind> AllowedChildKinds(CategoryKind? parent) =>
+        [.. Enum.GetValues<CategoryKind>().Where(kind => IsValidParent(kind, parent))];
 }
