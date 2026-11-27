@@ -1,4 +1,5 @@
 using StudyPortal.Application;
+using StudyPortal.Application.Common;
 using StudyPortal.Infrastructure;
 using StudyPortal.Web.Auth;
 using StudyPortal.Web.Cli;
@@ -9,6 +10,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddInfrastructure();
 builder.Services.AddApplication();
 builder.Services.AddAdminAuth(builder.Environment);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<ICurrentUser, HttpCurrentUser>();
 
 // Generated links (asp-page, Url.Page) are lowercase, matching the canonical-URL rule.
 builder.Services.AddRouting(options => options.LowercaseUrls = true);

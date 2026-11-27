@@ -30,13 +30,15 @@ public static class DependencyInjection
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<AuditableEntityInterceptor>();
         builder.Services.AddSingleton<SqlitePragmaInterceptor>();
+        builder.Services.AddSingleton<AuditLogInterceptor>();
 
         builder.Services.AddDbContext<AppDbContext>((sp, options) =>
         {
             options.UseSqlite(connectionString)
                 .AddInterceptors(
                     sp.GetRequiredService<SqlitePragmaInterceptor>(),
-                    sp.GetRequiredService<AuditableEntityInterceptor>())
+                    sp.GetRequiredService<AuditableEntityInterceptor>(),
+                    sp.GetRequiredService<AuditLogInterceptor>()) // after AuditableEntity: timestamps are set first
                 .UseSeeding((context, _) => InitialDataSeeder.Seed(context))
                 .UseAsyncSeeding((context, _, ct) => InitialDataSeeder.SeedAsync(context, ct));
 
