@@ -2,12 +2,15 @@ using System.ComponentModel.DataAnnotations;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 using StudyPortal.Infrastructure.Identity;
+using StudyPortal.Web.Http;
 
 namespace StudyPortal.Web.Pages.Account;
 
+[EnableRateLimiting(RateLimits.SignIn)]
 public sealed class LoginWithRecoveryCodeModel(SignInManager<AppUser> signInManager) : PageModel
 {
     [BindProperty]

@@ -13,6 +13,8 @@ builder.Services.AddApplication();
 builder.Services.AddAdminAuth(builder.Environment);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddCloudflareForwardedHeaders();
+builder.Services.AddRateLimits();
 
 // Generated links (asp-page, Url.Page) are lowercase, matching the canonical-URL rule.
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
@@ -36,14 +38,20 @@ if (args is ["rebuild-search"])
     return;
 }
 
+app.UseCloudflareForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error/500");
+    app.UseHsts(); // only sent over https, i.e. when Cloudflare forwarded X-Forwarded-Proto: https
 }
 
-// Empty 404/410 responses (from pages or unknown URLs) are re-run through /error/{code}.
+app.UseSecurityHeaders();
+
+// Empty 404/410/429 responses (from pages or unknown URLs) are re-run through /error/{code}.
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 app.UseCanonicalUrls();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

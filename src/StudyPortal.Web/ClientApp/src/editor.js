@@ -157,6 +157,8 @@ function mount(textarea) {
 
   const editor = new Editor({
     element: surface,
+    // TipTap would add its base CSS as an inline <style>, which the CSP (style-src 'self') blocks: editor.css has it.
+    injectCSS: false,
     content: textarea.value,
     extensions: [
       StarterKit.configure({

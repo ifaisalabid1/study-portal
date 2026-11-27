@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 
 using StudyPortal.Application.Common;
 using StudyPortal.Application.Search;
+using StudyPortal.Web.Http;
 
 namespace StudyPortal.Web.Pages;
 
 /// <summary>/search?q=…: site search. Results pages are thin, changing content, so they are kept out of Google (noindex).</summary>
+[EnableRateLimiting(RateLimits.Search)]
 public sealed class SearchModel(ISearchQueries search) : PageModel
 {
     public const int PageSize = 20;

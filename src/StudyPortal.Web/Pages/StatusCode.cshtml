@@ -4,6 +4,7 @@
     var (title, message) = Model.Code switch
     {
         410 => ("Page removed", "This page has been removed and won't be coming back."),
+        429 => ("Too many requests", "You're going a little fast. Please wait a minute and try again."),
         500 => ("Something went wrong", "Sorry, we hit a problem. Please try again in a minute."),
         _ => ("Page not found", "We couldn't find that page. It may have moved."),
     };

@@ -43,6 +43,8 @@ public static class AdminAuthExtensions
 
         // TempData (the admin's flash messages) is a cookie too: keep it off the public pages as well.
         services.Configure<CookieTempDataProviderOptions>(options => Harden(options.Cookie, ".sp.flash", environment));
+        // Every form that posts lives under /admin (sign-in included), so the antiforgery cookie can stay there too.
+        services.AddAntiforgery(options => Harden(options.Cookie, ".sp.af", environment));
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthPolicies.Admin, policy => policy
                 .RequireAuthenticatedUser()

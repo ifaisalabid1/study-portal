@@ -6,16 +6,19 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 
 using QRCoder;
 
 using StudyPortal.Infrastructure.Identity;
 using StudyPortal.Web.Auth;
+using StudyPortal.Web.Http;
 
 namespace StudyPortal.Web.Pages.Account;
 
 /// <summary>Mandatory TOTP setup. Reached after a password-only sign-in (2FA not enabled yet).</summary>
 [Authorize]
+[EnableRateLimiting(RateLimits.SignIn)]
 public sealed class EnableAuthenticatorModel(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager) : PageModel
 {
     private const string Issuer = "StudyPortal";

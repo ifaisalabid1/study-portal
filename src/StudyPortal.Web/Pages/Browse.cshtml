@@ -5,6 +5,7 @@
     ViewData["Description"] = Model.Description;
     ViewData["Canonical"] = Model.CanonicalPath;
     ViewData["NoIndex"] = Model.NoIndex;
+    ViewData["Language"] = Model.Detail?.Resource.Language; // a Hindi resource gets <html lang="hi">
 }
 
 <partial name="_Breadcrumbs" model="Model.Breadcrumbs" />

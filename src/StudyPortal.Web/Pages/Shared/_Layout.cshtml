@@ -1,6 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="@(ViewData["Language"] as string ?? "en")">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@(ViewData["Title"] is string title ? $"{title} | StudyPortal" : "StudyPortal")</title>
     @if (ViewData["Description"] is string description)
     {
@@ -14,6 +16,7 @@
     {
         <link rel="canonical" href="@($"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}{canonical}")">
     }
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="~/dist/site.css">
     <script type="module" src="~/dist/site.js"></script>
 </head>
